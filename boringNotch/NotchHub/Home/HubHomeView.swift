@@ -14,19 +14,35 @@ struct HubHomeView: View {
         HStack(alignment: .top, spacing: HubTheme.paneSpacing) {
             HubMusicPane()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
+                .hubOpensTab(.music)
             HubPaneDivider()
             HubFocusPane()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
+                .hubOpensTab(.focus)
             HubPaneDivider()
             HubTodayPane()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
+                .hubOpensTab(.today)
             HubPaneDivider()
             HubMeetingPane()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
+                .hubOpensTab(.calendar)
         }
         .padding(.horizontal, 6)
         .padding(.top, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+// MARK: - Open the full tab
+
+extension View {
+    /// A click on a Home pane's empty space or heading opens that pane's full tab.
+    /// Buttons inside the pane (play, heart, tick, Join…) keep their own action.
+    func hubOpensTab(_ view: NotchViews) -> some View {
+        contentShape(Rectangle())
+            .onTapGesture { HubTabs.open(view) }
+            .help("Click to open the full tab")
     }
 }
 

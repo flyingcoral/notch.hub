@@ -371,6 +371,7 @@ struct ContentView: View {
                     .combined(with: .opacity)
                     .animation(.smooth(duration: 0.35))
                 )
+                .hubTabSwipe() // NotchHub: two-finger swipe between tabs
                 .zIndex(1)
                 .allowsHitTesting(vm.notchState == .open)
                 .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
