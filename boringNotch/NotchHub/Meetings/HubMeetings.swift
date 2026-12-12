@@ -173,13 +173,23 @@ final class HubMeetings: ObservableObject {
                     title: event.title ?? "Untitled",
                     start: event.startDate,
                     end: event.endDate,
-                    isAllDay: event.isAllDay,
+                    isAllDay: event.isAllDay || Self.spansWholeDays(event),
                     calendarColor: Color(nsColor: event.calendar?.color ?? .systemBlue),
                     location: event.location ?? "",
                     videoURL: Self.videoLink(in: event),
                     otherAttendees: others.count
                 )
             }
+    }
+
+    /// Timed events that cover whole days (e.g. a Google "OOO" from midnight to midnight,
+    /// or anything 24h or longer) behave like all-day events: they are not "the next meeting"
+    /// and must not switch on Meeting mode.
+    static func spansWholeDays(_ event: EKEvent) -> Bool {
+        guard let start = event.startDate, let end = event.endDate else { return false }
+        if end.timeIntervalSince(start) >= 24 * 60 * 60 { return true }
+        let cal = Calendar.current
+        return end > start && cal.startOfDay(for: start) == start && cal.startOfDay(for: end) == end
     }
 
     private static func declined(_ event: EKEvent) -> Bool {
