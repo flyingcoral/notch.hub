@@ -51,6 +51,9 @@ final class SpotifyAuth: NSObject, ObservableObject {
     private var expiresAt: Date = .distantPast
     private var refreshTask: Task<String, Error>?
     private var session: ASWebAuthenticationSession?
+    /// The login in flight, so a callback that arrives through the URL scheme
+    /// (when the browser hands notchhub:// back to macOS) can still finish it.
+    private var pending: (state: String, verifier: String)?
     private let anchorProvider = SpotifyAuthAnchor()
 
     var clientID: String {
@@ -84,24 +87,18 @@ final class SpotifyAuth: NSObject, ObservableObject {
         ]
         guard let url = components.url else { return }
 
+        pending = (state, verifier)
         let session = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme) { [weak self] callbackURL, error in
-            let items = callbackURL.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems } ?? []
-            let code = items.first { $0.name == "code" }?.value
-            let returnedState = items.first { $0.name == "state" }?.value
-            let errorParam = items.first { $0.name == "error" }?.value
             let cancelled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
             let errorText = error?.localizedDescription
             Task { @MainActor in
                 guard let self else { return }
                 self.session = nil
+                if let callbackURL { await self.handleCallback(callbackURL); return }
+                // The browser may have handed the callback to macOS instead; handleCallback
+                // will still accept it while `pending` is set.
                 if cancelled { return }
-                if let errorText { self.lastError = errorText; return }
-                if let errorParam { self.lastError = "Spotify login failed: \(errorParam)"; return }
-                guard returnedState == state, let code else {
-                    self.lastError = "Spotify login didn't return a code."
-                    return
-                }
-                await self.exchange(code: code, verifier: verifier)
+                if let errorText, self.pending != nil { self.lastError = errorText }
             }
         }
         session.presentationContextProvider = anchorProvider
@@ -109,6 +106,25 @@ final class SpotifyAuth: NSObject, ObservableObject {
         if !session.start() {
             lastError = "Couldn't open the Spotify login window."
         }
+    }
+
+    /// Finishes a login from `notchhub://spotify-callback?...`, whether it came back through
+    /// the login sheet or through the app's URL scheme.
+    func handleCallback(_ url: URL) async {
+        guard url.scheme?.lowercased() == Self.callbackScheme, let pending else { return }
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let code = items.first { $0.name == "code" }?.value
+        let returnedState = items.first { $0.name == "state" }?.value
+        let errorParam = items.first { $0.name == "error" }?.value
+        self.pending = nil
+        session?.cancel()
+        session = nil
+        if let errorParam { lastError = "Spotify login failed: \(errorParam)"; return }
+        guard returnedState == pending.state, let code else {
+            lastError = "Spotify login didn't return a code."
+            return
+        }
+        await exchange(code: code, verifier: pending.verifier)
     }
 
     func disconnect() {

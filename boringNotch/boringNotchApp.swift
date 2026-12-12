@@ -281,6 +281,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         window.alphaValue = 1
     }
 
+    // NotchHub: notchhub://spotify-callback when the browser returns the Spotify login to macOS.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme?.lowercased() == SpotifyAuth.callbackScheme {
+            Task { @MainActor in await SpotifyAuth.shared.handleCallback(url) }
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { @MainActor in HubBootstrap.start() } // NotchHub: our modules + shortcuts
 
