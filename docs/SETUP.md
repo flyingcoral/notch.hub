@@ -15,3 +15,24 @@ Needs Spotify Premium (Spotify's rule for developer-mode apps since Feb 2026).
 7. Open the notch → **Music** tab → pin up to 3 playlists (📌). They appear as one-tap buttons on Home.
 
 The login refresh token is kept in the macOS Keychain (item "com.flyingcoral.notchhub"). **Disconnect** removes it.
+
+## Things 3 (M3: Today list)
+
+Nothing to enter. The first time the notch reads Things, macOS asks "Notch Hub wants to control Things3": click **OK**. If you clicked Don't Allow, fix it in System Settings → Privacy & Security → Automation → Notch Hub → Things3.
+
+- Tick a task: it greys out and completes in Things after 5 s. Tick again within 5 s to undo.
+- Right-click a task: ▶ Focus, Show in Things, add/remove tags.
+- `+` opens Things' own Quick Entry (adds to Inbox).
+
+## Notion Focus Log (M4: focus sessions)
+
+1. Make the database: a full-page Notion database named **Focus Log** with these columns (exact names): `Title` (title), `Profile` (select), `Category` (select), `Date` (date), `Planned min` (number), `Actual min` (number), `Outcome` (select), `Notes` (text), `Things task` (URL). Missing columns are skipped, not an error.
+2. Go to [notion.so/profile/integrations](https://www.notion.so/profile/integrations) → **New integration** → type Internal, pick your workspace → copy the token.
+3. Open the Focus Log database → `•••` → **Connections** → add your integration.
+4. In Notch Hub: Settings → Notch Hub → paste the token → **Save**, paste the database link → **Test connection**.
+
+Sessions finished while offline (or before setup) wait in a queue and sync on the next success.
+
+## Shortcuts
+
+- `⌥⌘F` start / pause focus (change it in Settings → Notch Hub → Focus).

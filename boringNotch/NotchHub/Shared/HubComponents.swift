@@ -97,9 +97,6 @@ extension HubPlaceholderView {
     /// NotchHub: placeholder for each view that isn't built yet.
     static func forView(_ view: NotchViews) -> HubPlaceholderView {
         switch view {
-        case .focus:
-            return HubPlaceholderView(title: "Focus", systemImage: "timer", milestone: "M4",
-                                      summary: "25/5 and 50/10 sessions with categories and notes, logged to Notion.")
         case .calendar:
             return HubPlaceholderView(title: "Calendar", systemImage: "calendar", milestone: "M5",
                                       summary: "Agenda and month view, with Join and Join + Granola on video meetings.")

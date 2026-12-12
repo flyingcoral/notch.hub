@@ -110,49 +110,7 @@ struct HubMusicPane: View {
 
 // MARK: - Focus
 
-struct HubFocusPane: View {
-    @State private var profile: FocusProfile = .deep
-    @State private var category: FocusCategory = FocusCategory.defaults[0]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                ForEach(FocusProfile.defaults) { option in
-                    HubPill(label: option.shortLabel, selected: option == profile) {
-                        profile = option
-                    }
-                }
-            }
-
-            Text(FocusFormat.clock(TimeInterval(profile.workMinutes * 60)))
-                .font(.system(size: 42, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(category.color)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 5) {
-                    ForEach(FocusCategory.defaults) { option in
-                        HubPill(label: option.name, selected: option == category, dotColor: option.color) {
-                            category = option
-                        }
-                    }
-                }
-            }
-
-            Button {
-                // M4: start the timer and log to Notion
-            } label: {
-                Text("Start focus")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Color.black)
-                    .padding(.horizontal, 14)
-                    .frame(height: 28)
-                    .background(Capsule().fill(category.color))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-}
+// HubFocusPane lives in NotchHub/Focus/HubFocusViews.swift (M4).
 
 // MARK: - Today
 

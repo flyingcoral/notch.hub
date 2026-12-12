@@ -20,6 +20,7 @@ struct ContentView: View {
 
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @ObservedObject var musicManager = MusicManager.shared
+    @ObservedObject var hubLive = HubLiveState.shared // NotchHub: closed-notch focus timer / meeting countdown
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var brightnessManager = BrightnessManager.shared
     @ObservedObject var volumeManager = VolumeManager.shared
@@ -287,6 +288,8 @@ struct ContentView: View {
                       } else if coordinator.sneakPeek.show && Defaults[.inlineHUD] && (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && vm.notchState == .closed {
                           InlineHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon, hoverAnimation: $isHovering, gestureProgress: $gestureProgress)
                               .transition(.opacity)
+                      } else if hubLive.kind != .none && !coordinator.expandingView.show && vm.notchState == .closed && !vm.hideOnClosed { // NotchHub: live state beats music
+                          HubClosedLiveView(notchWidth: vm.closedNotchSize.width, height: vm.effectiveClosedNotchHeight)
                       } else if (!coordinator.expandingView.show || coordinator.expandingView.type == .music) && vm.notchState == .closed && (musicManager.isPlaying || !musicManager.isPlayerIdle) && coordinator.musicLiveActivityEnabled && !vm.hideOnClosed {
                           MusicLiveActivity()
                               .frame(alignment: .center)
@@ -353,7 +356,9 @@ struct ContentView: View {
                         ShelfView()
                     case .today:
                         HubTodayView() // NotchHub: Things 3 Today (M3)
-                    case .focus, .calendar, .clipboard:
+                    case .focus:
+                        HubFocusView() // NotchHub: pomodoro + Notion log (M4)
+                    case .calendar, .clipboard:
                         HubPlaceholderView.forView(coordinator.currentView) // NotchHub
                     }
                 }

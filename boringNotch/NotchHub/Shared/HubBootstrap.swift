@@ -1,0 +1,32 @@
+//
+//  HubBootstrap.swift
+//  boringNotch
+//
+//  NotchHub: one call at launch to start our modules and global shortcuts.
+//
+
+import Foundation
+import KeyboardShortcuts
+
+extension KeyboardShortcuts.Name {
+    /// ⌥⌘F: start / pause focus (brief section 5).
+    static let hubFocusToggle = Self("hubFocusToggle", default: .init(.f, modifiers: [.option, .command]))
+}
+
+@MainActor
+enum HubBootstrap {
+    private static var started = false
+
+    static func start() {
+        guard !started else { return }
+        started = true
+
+        KeyboardShortcuts.onKeyDown(for: .hubFocusToggle) {
+            Task { @MainActor in HubFocusTimer.shared.startOrTogglePause() }
+        }
+
+        _ = HubLiveState.shared
+        _ = HubSpotify.shared
+        Task { await HubNotion.shared.flush() }
+    }
+}

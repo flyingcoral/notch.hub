@@ -61,6 +61,7 @@ class BoringNotchSkyLightWindow: NSPanel {
         level = .mainMenu + 3
         hasShadow = false
         isReleasedWhenClosed = false
+        becomesKeyOnlyIfNeeded = true // NotchHub: only text fields make the panel key
         
         // Force dark appearance regardless of system setting
         appearance = NSAppearance(named: .darkAqua)
@@ -109,6 +110,6 @@ class BoringNotchSkyLightWindow: NSPanel {
     
     private var observers: Set<AnyCancellable> = []
     
-    override var canBecomeKey: Bool { false }
+    override var canBecomeKey: Bool { true } // NotchHub: lets text fields type; becomesKeyOnlyIfNeeded keeps clicks from stealing focus (upstream: false)
     override var canBecomeMain: Bool { false }
 }

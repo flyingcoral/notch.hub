@@ -34,7 +34,7 @@ New to GitHub and Xcode. Explain each git/GitHub step in one plain line as you d
 | M1 | Shell: Home row + pill nav + closed-notch live state (dummy data) | Done (PR #3) |
 | M2 | Music: Spotify Web API heart, playlists, repeat-one | Done (PR #4) |
 | M3 | Today: Things 3 list, tag filters, tick-off, Focus button | Done (PR #5) |
-| M4 | Focus: profiles 25/5 + 50/10, categories, notes, Notion log | — |
+| M4 | Focus: profiles 25/5 + 50/10, categories, notes, Notion log | Done (PR #6) |
 | M5 | Meetings: countdown, Join, Join + Granola | — |
 | M6 | Guard & Privacy: Focus Guard, Stealth, Meeting mode, Quiet 1h | — |
 | M7 | Tray: Downloads + Google Drive columns on the Shelf | — |
