@@ -27,6 +27,12 @@ public enum NotchState {
 public enum NotchViews {
     case home
     case shelf
+    // NotchHub: extra views (docs/PRODUCT_BRIEF.md section 5)
+    case music
+    case today
+    case focus
+    case calendar
+    case clipboard
 }
 
 enum SettingsEnum {

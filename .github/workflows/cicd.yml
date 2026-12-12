@@ -3,10 +3,12 @@ name: Build for macOS
 on:
   push:
     branches:
-      - '*'
+      # NotchHub: '**' so branches with a slash (m1/shell, claude/...) build too
+      - '**'
   pull_request:
     branches:
       - '*'
+  workflow_dispatch: # NotchHub: run the unsigned build check on demand (Actions tab or API)
 
 # https://stackoverflow.com/a/72408109/6942800
 concurrency:
