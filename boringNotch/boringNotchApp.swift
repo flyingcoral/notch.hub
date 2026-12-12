@@ -280,6 +280,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Task { @MainActor in HubBootstrap.start() } // NotchHub: our modules + shortcuts
 
         NotificationCenter.default.addObserver(
             self,
