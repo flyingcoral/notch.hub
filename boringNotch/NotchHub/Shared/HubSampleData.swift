@@ -3,16 +3,10 @@
 //  boringNotch
 //
 //  NotchHub: placeholder data for M1. Each milestone replaces one block with real data:
-//  tasks -> M3 (Things 3), meeting -> M5 (Calendar). Playlists went live in M2.
+//  meeting -> M5 (Calendar). Playlists went live in M2, tasks in M3.
 //
 
 import Foundation
-
-struct HubSampleTask: Identifiable, Hashable {
-    let id: Int
-    let title: String
-    let tag: String
-}
 
 struct HubSampleMeeting {
     let title: String
@@ -22,16 +16,6 @@ struct HubSampleMeeting {
 }
 
 enum HubSampleData {
-    static let tasks: [HubSampleTask] = [
-        HubSampleTask(id: 1, title: "Draft Q1 board memo", tag: "Deep"),
-        HubSampleTask(id: 2, title: "Review lending risk dashboard", tag: "Work"),
-        HubSampleTask(id: 3, title: "Reply to partner term sheet", tag: "Work"),
-        HubSampleTask(id: 4, title: "Book physio", tag: "Personal"),
-        HubSampleTask(id: 5, title: "Plan weekend trip", tag: "Personal"),
-    ]
-
-    static let taskTags = ["All", "Work", "Deep", "Personal"]
-
     static let meeting = HubSampleMeeting(
         title: "Weekly product sync",
         timeRange: "10:30 – 11:00",
