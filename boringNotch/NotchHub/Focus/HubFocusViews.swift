@@ -38,9 +38,11 @@ struct HubCategoryPicker: View {
                 }
                 Color.clear.frame(width: 16, height: 1)
             }
-            .padding(2) // keeps the selected pill's outline from being clipped at the edge
+            // Inset so the selected pill's outline isn't cut by the scroll view's edge.
+            .padding(.horizontal, 2)
+            .padding(.vertical, 1)
         }
-        .padding(-2)
+        .scrollClipDisabled()
         .hubTrailingFade()
         .disabled(timer.isRunning)
         .opacity(timer.isRunning ? 0.4 : 1)
