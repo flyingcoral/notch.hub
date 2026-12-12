@@ -288,6 +288,8 @@ struct ContentView: View {
                       } else if coordinator.sneakPeek.show && Defaults[.inlineHUD] && (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && vm.notchState == .closed {
                           InlineHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon, hoverAnimation: $isHovering, gestureProgress: $gestureProgress)
                               .transition(.opacity)
+                      } else if hubLive.kind == .blackout && vm.notchState == .closed { // NotchHub: Meeting mode / Quiet: fully black
+                          Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
                       } else if hubLive.kind != .none && !coordinator.expandingView.show && vm.notchState == .closed && !vm.hideOnClosed { // NotchHub: live state beats music
                           HubClosedLiveView(notchWidth: vm.closedNotchSize.width, height: vm.effectiveClosedNotchHeight)
                       } else if (!coordinator.expandingView.show || coordinator.expandingView.type == .music) && vm.notchState == .closed && (musicManager.isPlaying || !musicManager.isPlayerIdle) && coordinator.musicLiveActivityEnabled && !vm.hideOnClosed {
@@ -325,7 +327,7 @@ struct ContentView: View {
                               .padding(.trailing, 8)
                           }
                           // Old sneak peek music
-                          else if coordinator.sneakPeek.type == .music {
+                          else if coordinator.sneakPeek.type == .music && !HubFocusGuard.stealthEnabled { // NotchHub: Stealth hides song titles while closed
                               if vm.notchState == .closed && !vm.hideOnClosed && Defaults[.sneakPeekStyles] == .standard {
                                   HStack(alignment: .center) {
                                       Image(systemName: "music.note")
@@ -538,6 +540,7 @@ struct ContentView: View {
             
             guard vm.notchState == .closed,
                   !coordinator.sneakPeek.show,
+                  !hubLive.blocksHoverOpen, // NotchHub: no hover-open in Meeting mode / Quiet
                   Defaults[.openNotchOnHover] else { return }
             
             hoverTask = Task {

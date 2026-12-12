@@ -130,10 +130,13 @@ struct HubStopReasonPrompt: View {
 
 struct HubFocusPane: View {
     @ObservedObject var timer = HubFocusTimer.shared
+    @ObservedObject var guardian = HubFocusGuard.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if timer.isRunning {
+            if guardian.isNudging && !timer.isRunning {
+                HubNudgeBanner()
+            } else if timer.isRunning {
                 HStack(spacing: 6) {
                     Circle().fill(timer.category.color).frame(width: 7, height: 7)
                     Text(timer.phase.isBreak ? timer.phase.label : timer.title)

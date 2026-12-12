@@ -77,6 +77,8 @@ final class HubFocusTimer: ObservableObject {
     @Published private(set) var title = ""
     @Published var notes = ""
     @Published private(set) var completedInCycle = 0
+    /// When the last break ended or was skipped (Focus Guard treats the next 5 min as covered).
+    private(set) var lastBreakEndedAt: Date?
 
     // After the session
     @Published private(set) var history: [HubFocusRecord] = []
@@ -226,6 +228,7 @@ final class HubFocusTimer: ObservableObject {
 
     func skipBreak() {
         guard phase.isBreak else { return }
+        lastBreakEndedAt = Date()
         reset()
     }
 
@@ -297,6 +300,7 @@ final class HubFocusTimer: ObservableObject {
             begin(long ? .longBreak : .shortBreak,
                   seconds: TimeInterval((long ? profile.longBreakMinutes : profile.shortBreakMinutes) * 60))
         } else {
+            lastBreakEndedAt = Date()
             reset()
         }
     }
