@@ -3,7 +3,8 @@ name: Build for macOS
 on:
   push:
     branches:
-      - '*'
+      # NotchHub: '**' so branches with a slash (m1/shell, claude/...) build too
+      - '**'
   pull_request:
     branches:
       - '*'
