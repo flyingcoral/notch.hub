@@ -21,7 +21,9 @@ New to GitHub and Xcode. Explain each git/GitHub step in one plain line as you d
 - **Pull requests target this fork's `main` (`flyingcoral/notch.hub`), never `TheBoredTeam/boring.notch`.** Ignore the upstream PR template and its "target dev" rule; that's for upstream contributors.
 - One branch + PR per milestone (`m1/shell`, `m2/music`, …). The owner reviews and merges on GitHub.
 - GitHub Actions stay disabled on this fork (upstream release/nightly workflows need secrets we don't have).
-- Building needs a Mac with Xcode: sign with the owner's Personal Team and a personal bundle ID; never commit `DEVELOPMENT_TEAM` or bundle ID changes.
+- Building needs a Mac with Xcode: sign with the owner's free Personal Team (Signing & Capabilities → Team). **Never commit `DEVELOPMENT_TEAM`**; discard that line in `project.pbxproj` before committing.
+- Bundle IDs are fixed and committed: `com.flyingcoral.notchhub` (app) and `com.flyingcoral.notchhub.BoringNotchXPCHelper` (XPC helper). A stable ID keeps macOS permissions (Calendar, Automation/Spotify, Accessibility) from being re-asked each build. The XPC service name is also hardcoded in `XPCHelperClient.swift` and `BoringNotchXPCHelperProtocol.swift`; change all three together if ever needed.
+- **Never use "Check for Updates"** in the app's settings, and keep automatic update checks off. Sparkle's feed (`SUFeedURL` in `boringNotch/Info.plist`) still points at upstream Boring Notch, so an update would replace our build with theirs. `SUEnableAutomaticChecks` is `false` in Info.plist for this reason.
 - Syncing upstream: GitHub's "Sync fork" button, or `git fetch upstream && git merge upstream/main` on a branch, then PR.
 
 ## Milestones
