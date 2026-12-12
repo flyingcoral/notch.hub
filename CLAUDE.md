@@ -37,7 +37,7 @@ New to GitHub and Xcode. Explain each git/GitHub step in one plain line as you d
 | M4 | Focus: profiles 25/5 + 50/10, categories, notes, Notion log | Done (PR #6) |
 | M5 | Meetings: countdown, Join, Join + Granola | Done (PR #7) |
 | M6 | Guard & Privacy: Focus Guard, Stealth, Meeting mode, Quiet 1h | Done (PR #8) |
-| M7 | Tray: Downloads + Google Drive columns on the Shelf | — |
+| M7 | Tray: Downloads + Google Drive columns on the Shelf | Done (PR #9) |
 | M8 | Clipboard: history, search, pin, ⌥⌘V | — |
 
 Update this table in each milestone PR.

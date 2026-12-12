@@ -55,3 +55,9 @@ All on by default; switch in Settings → Notch Hub → Guard & Privacy.
   2. Add **Adjust Date**: Add `1` `hours` to `Current Date`.
   3. Add **Set Focus**: Turn `Do Not Disturb` `On` until `Time` → pick **Adjusted Date**.
   4. Optional, to end early: a second shortcut **Notch Quiet Off** with **Set Focus**: Turn `Do Not Disturb` `Off`, then tick "Ending Quiet early runs…" in settings.
+
+## Tray (M7)
+
+- **Recent downloads** shows your last 10 files and updates live. No setup.
+- **Google Drive**: needs Google Drive for desktop. In the Tray tab click **Pick folder…** and choose a folder under `CloudStorage → GoogleDrive-…` (one time; Notch Hub keeps the permission).
+- Drag a row out into Slack, Mail, WhatsApp or a browser upload. Right-click: Open, Quick Look, Copy, Reveal in Finder, Share… (AirDrop, Messages, Mail), Park on Shelf.

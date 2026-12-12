@@ -355,7 +355,7 @@ struct ContentView: View {
                     case .music:
                         HubMusicView(albumArtNamespace: albumArtNamespace) // NotchHub: upstream player + Spotify heart/repeat/playlists
                     case .shelf:
-                        ShelfView()
+                        HubTrayView() // NotchHub: Shelf + Recent Downloads + pinned Drive folder (M7)
                     case .today:
                         HubTodayView() // NotchHub: Things 3 Today (M3)
                     case .focus:
