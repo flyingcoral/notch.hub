@@ -38,7 +38,9 @@ struct HubCategoryPicker: View {
                 }
                 Color.clear.frame(width: 16, height: 1)
             }
+            .padding(2) // keeps the selected pill's outline from being clipped at the edge
         }
+        .padding(-2)
         .hubTrailingFade()
         .disabled(timer.isRunning)
         .opacity(timer.isRunning ? 0.4 : 1)
