@@ -42,3 +42,16 @@ Sessions finished while offline (or before setup) wait in a queue and sync on th
 - The first time, macOS asks for Calendar access: click **Allow Full Access**. Your Google calendar must be added in the Calendar app (System Settings → Internet Accounts).
 - Settings → Notch Hub → Meetings: choose **Granola** or **Wispr Flow** for Join + Notes, and which event titles to ignore (default `Focus, Hold`).
 - The closed notch shows `Meet in Xm` from 10 minutes before; the icon pulses from 5 minutes.
+
+## Guard & Privacy (M6)
+
+All on by default; switch in Settings → Notch Hub → Guard & Privacy.
+
+- **Focus Guard**: after 5 min of keyboard/mouse use with no focus session and no meeting, the closed notch shows `Focus?` and Home offers `25/5 · 50/10 · Not now`. At 15 min you get one macOS notification (allow notifications when asked), then it stays quiet until your next stretch of work. Pause it from the menu-bar icon (1h or until tomorrow).
+- **Stealth**: the closed notch shows a note icon and bars instead of album art, and no song-title pop-ups.
+- **Meeting mode**: during a calendar event with other people, or while the camera is on, or the mic has been on for 2+ minutes, the closed notch goes black and hover doesn't open it. `⇧⌘I` still opens it.
+- **Quiet 1h** (`⌥⌘H`, the moon button, or the menu-bar icon): hides the notch, pauses Focus Guard, and turns on Do Not Disturb through a Shortcut you make once:
+  1. Open **Shortcuts** → `+` → name it exactly **Notch Quiet**.
+  2. Add **Adjust Date**: Add `1` `hours` to `Current Date`.
+  3. Add **Set Focus**: Turn `Do Not Disturb` `On` until `Time` → pick **Adjusted Date**.
+  4. Optional, to end early: a second shortcut **Notch Quiet Off** with **Set Focus**: Turn `Do Not Disturb` `Off`, then tick "Ending Quiet early runs…" in settings.

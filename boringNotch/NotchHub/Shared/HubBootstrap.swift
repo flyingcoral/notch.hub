@@ -11,6 +11,8 @@ import KeyboardShortcuts
 extension KeyboardShortcuts.Name {
     /// ⌥⌘F: start / pause focus (brief section 5).
     static let hubFocusToggle = Self("hubFocusToggle", default: .init(.f, modifiers: [.option, .command]))
+    /// ⌥⌘H: Quiet 1h on / off.
+    static let hubQuietToggle = Self("hubQuietToggle", default: .init(.h, modifiers: [.option, .command]))
 }
 
 @MainActor
@@ -25,7 +27,12 @@ enum HubBootstrap {
             Task { @MainActor in HubFocusTimer.shared.startOrTogglePause() }
         }
 
+        KeyboardShortcuts.onKeyDown(for: .hubQuietToggle) {
+            Task { @MainActor in HubQuiet.shared.toggle() }
+        }
+
         _ = HubLiveState.shared
+        HubFocusGuard.shared.start()
         _ = HubSpotify.shared
         HubMeetings.shared.start()
         Task { await HubNotion.shared.flush() }

@@ -16,8 +16,14 @@ final class HubLiveState: ObservableObject {
 
     enum Kind: Equatable {
         case none
+        /// Meeting mode or Quiet: closed notch fully black, no hover-open.
+        case blackout
         case focus
         case meetingSoon
+        /// Focus Guard nudge.
+        case nudge
+        /// Stealth: music playing, shown without album art.
+        case stealthMusic
     }
 
     /// What our closed-notch activity shows; `.none` lets upstream (music, face) take over.
@@ -29,10 +35,14 @@ final class HubLiveState: ObservableObject {
 
     private var cancellables: Set<AnyCancellable> = []
 
+    /// Hover doesn't open the notch in Meeting mode or Quiet (the hotkey still does).
+    var blocksHoverOpen: Bool { kind == .blackout }
+
     private init() {
         let timer = HubFocusTimer.shared
         timer.$phase.map { _ in () }
             .merge(with: $minutesToNextMeeting.map { _ in () }, $meetingModeActive.map { _ in () })
+            .merge(with: MusicManager.shared.$isPlaying.removeDuplicates().map { _ in () })
             .receive(on: RunLoop.main)
             .sink { [weak self] in self?.recompute() }
             .store(in: &cancellables)
@@ -47,11 +57,18 @@ final class HubLiveState: ObservableObject {
             minutesToNextMeeting: minutesToNextMeeting,
             isMusicPlaying: false
         )
-        let next: Kind
+        var next: Kind
         switch LiveStateResolver.resolve(input) {
         case .focus: next = .focus
         case .meetingSoon: next = .meetingSoon
         case .music, .idle: next = .none
+        }
+        if meetingModeActive || HubQuiet.shared.isActive {
+            next = .blackout
+        } else if next == .none && HubFocusGuard.shared.isNudging {
+            next = .nudge
+        } else if next == .none && HubFocusGuard.stealthEnabled && MusicManager.shared.isPlaying {
+            next = .stealthMusic
         }
         if next != kind { kind = next }
     }
@@ -83,7 +100,15 @@ struct HubClosedLiveView: View {
                         .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: pulse)
                         .onAppear { pulse = true }
                         .onDisappear { pulse = false }
-                case .none:
+                case .nudge:
+                    Image(systemName: "timer")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color(hubHex: 0xFF9F0A))
+                case .stealthMusic:
+                    Image(systemName: "music.note")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(HubTheme.textTertiary)
+                case .none, .blackout:
                     EmptyView()
                 }
             }
@@ -107,7 +132,15 @@ struct HubClosedLiveView: View {
                         .foregroundStyle(HubTheme.meeting)
                         .lineLimit(1)
                         .fixedSize()
-                case .none:
+                case .nudge:
+                    Text("Focus?")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color(hubHex: 0xFF9F0A))
+                        .fixedSize()
+                case .stealthMusic:
+                    AudioSpectrumView(isPlaying: .constant(true))
+                        .frame(width: 16, height: 12)
+                case .none, .blackout:
                     EmptyView()
                 }
             }

@@ -15,6 +15,7 @@ struct HubSettingsView: View {
             HubFocusSettingsSection()
             HubNotionSettingsSection()
             HubMeetingSettingsSection()
+            HubPrivacySettingsSection()
         }
         .formStyle(.grouped)
         .navigationTitle("Notch Hub")
