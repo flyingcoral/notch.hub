@@ -14,6 +14,7 @@ struct HubSettingsView: View {
             HubSpotifySettingsSection()
             HubFocusSettingsSection()
             HubNotionSettingsSection()
+            HubMeetingSettingsSection()
         }
         .formStyle(.grouped)
         .navigationTitle("Notch Hub")
@@ -134,6 +135,30 @@ struct HubNotionSettingsSection: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
+        }
+    }
+}
+
+struct HubMeetingSettingsSection: View {
+    @AppStorage(HubMeetings.ignoreTitlesKey) private var ignoreTitles = HubMeetings.defaultIgnoreTitles
+    @AppStorage(HubMeetings.notesAppKey) private var notesApp = HubNotesApp.granola.rawValue
+
+    var body: some View {
+        Section {
+            Picker("Notes app for Join + Notes", selection: $notesApp) {
+                ForEach(HubNotesApp.allCases) { app in
+                    Text(app.rawValue).tag(app.rawValue)
+                }
+            }
+            TextField("Ignore events titled", text: $ignoreTitles, prompt: Text("Focus, Hold"))
+                .textFieldStyle(.roundedBorder)
+                .onSubmit { Task { await HubMeetings.shared.reload() } }
+        } header: {
+            Text("Meetings")
+        } footer: {
+            Text("All-day and declined events are always skipped. Titles are comma-separated and match the start of the event title. Granola opens a new note; Wispr Flow has no new-note link, so it is just opened.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }

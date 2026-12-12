@@ -36,3 +36,9 @@ Sessions finished while offline (or before setup) wait in a queue and sync on th
 ## Shortcuts
 
 - `⌥⌘F` start / pause focus (change it in Settings → Notch Hub → Focus).
+
+## Calendar (M5: next meeting, Join)
+
+- The first time, macOS asks for Calendar access: click **Allow Full Access**. Your Google calendar must be added in the Calendar app (System Settings → Internet Accounts).
+- Settings → Notch Hub → Meetings: choose **Granola** or **Wispr Flow** for Join + Notes, and which event titles to ignore (default `Focus, Hold`).
+- The closed notch shows `Meet in Xm` from 10 minutes before; the icon pulses from 5 minutes.

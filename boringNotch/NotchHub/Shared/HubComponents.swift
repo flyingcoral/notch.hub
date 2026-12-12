@@ -97,9 +97,6 @@ extension HubPlaceholderView {
     /// NotchHub: placeholder for each view that isn't built yet.
     static func forView(_ view: NotchViews) -> HubPlaceholderView {
         switch view {
-        case .calendar:
-            return HubPlaceholderView(title: "Calendar", systemImage: "calendar", milestone: "M5",
-                                      summary: "Agenda and month view, with Join and Join + Granola on video meetings.")
         case .clipboard:
             return HubPlaceholderView(title: "Clipboard", systemImage: "doc.on.clipboard", milestone: "M8",
                                       summary: "Everything you've copied, searchable and pinnable. Shortcut ⌥⌘V.")
