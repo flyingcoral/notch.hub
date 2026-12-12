@@ -63,6 +63,8 @@ struct HubClosedLiveView: View {
     let height: CGFloat
     @ObservedObject var timer = HubFocusTimer.shared
     @ObservedObject var live = HubLiveState.shared
+    /// T-5 heads-up: the camera icon pulses.
+    @State private var pulse = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -77,6 +79,10 @@ struct HubClosedLiveView: View {
                     Image(systemName: "video.fill")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(HubTheme.meeting)
+                        .opacity(pulse && (live.minutesToNextMeeting ?? 99) <= 5 ? 0.35 : 1)
+                        .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: pulse)
+                        .onAppear { pulse = true }
+                        .onDisappear { pulse = false }
                 case .none:
                     EmptyView()
                 }

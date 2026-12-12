@@ -358,7 +358,9 @@ struct ContentView: View {
                         HubTodayView() // NotchHub: Things 3 Today (M3)
                     case .focus:
                         HubFocusView() // NotchHub: pomodoro + Notion log (M4)
-                    case .calendar, .clipboard:
+                    case .calendar:
+                        HubCalendarView() // NotchHub: agenda + month grid (M5)
+                    case .clipboard:
                         HubPlaceholderView.forView(coordinator.currentView) // NotchHub
                     }
                 }

@@ -27,6 +27,7 @@ enum HubBootstrap {
 
         _ = HubLiveState.shared
         _ = HubSpotify.shared
+        HubMeetings.shared.start()
         Task { await HubNotion.shared.flush() }
     }
 }
