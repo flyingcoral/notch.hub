@@ -4,7 +4,8 @@
 //
 //  NotchHub: two-finger horizontal swipe on the trackpad moves between tabs while the
 //  notch is open, one tab per swipe, in the tab bar's order (fingers right → next).
-//  Tab / Shift+Tab do the same (wrapping) while the notch has the keyboard. Swipes that start over a
+//  Tab / Shift+Tab do the same (wrapping), and 1…9 jump to that tab, while the notch has
+//  the keyboard. Swipes that start over a
 //  horizontally scrollable list (playlists, category pills) are left to that list.
 //
 
@@ -63,11 +64,20 @@ private struct HubTabSwipeMonitor: NSViewRepresentable {
             }
             // Tab / Shift+Tab move between tabs while the notch has the keyboard.
             keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak view] event in
-                guard let view, let window = view.window, event.window === window,
-                      event.keyCode == 48 // Tab
-                else { return event }
+                guard let view, let window = view.window, event.window === window else { return event }
                 let mods = event.modifierFlags.intersection([.command, .option, .control])
                 guard mods.isEmpty else { return event }
+
+                // 1…9 jump straight to that tab, unless you're typing in a field.
+                if let digit = event.charactersIgnoringModifiers.flatMap({ Int($0) }), (1...9).contains(digit),
+                   !(window.firstResponder is NSTextView) {
+                    let order = HubTabs.order
+                    guard digit <= order.count else { return nil }
+                    HubTabs.open(order[digit - 1])
+                    return nil
+                }
+
+                guard event.keyCode == 48 else { return event } // Tab
                 // A multi-line text area (focus notes) keeps Tab for itself.
                 if let editor = window.firstResponder as? NSTextView, !editor.isFieldEditor { return event }
                 let back = event.modifierFlags.contains(.shift)
