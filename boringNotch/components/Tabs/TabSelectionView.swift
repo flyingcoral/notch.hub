@@ -14,9 +14,15 @@ struct TabModel: Identifiable {
     let view: NotchViews
 }
 
+// NotchHub: Home · Music · Today · Focus · Calendar · Tray (Shelf) · Clipboard
 let tabs = [
     TabModel(label: "Home", icon: "house.fill", view: .home),
-    TabModel(label: "Shelf", icon: "tray.fill", view: .shelf)
+    TabModel(label: "Music", icon: "music.note", view: .music),
+    TabModel(label: "Today", icon: "checklist", view: .today),
+    TabModel(label: "Focus", icon: "timer", view: .focus),
+    TabModel(label: "Calendar", icon: "calendar", view: .calendar),
+    TabModel(label: "Tray", icon: "tray.fill", view: .shelf),
+    TabModel(label: "Clipboard", icon: "doc.on.clipboard", view: .clipboard)
 ]
 
 struct TabSelectionView: View {
