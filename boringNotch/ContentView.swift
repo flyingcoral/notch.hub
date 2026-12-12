@@ -348,7 +348,7 @@ struct ContentView: View {
                     case .home:
                         HubHomeView() // NotchHub: Home row replaces the upstream home view
                     case .music:
-                        NotchHomeView(albumArtNamespace: albumArtNamespace) // NotchHub: upstream player lives on the Music tab for now
+                        HubMusicView(albumArtNamespace: albumArtNamespace) // NotchHub: upstream player + Spotify heart/repeat/playlists
                     case .shelf:
                         ShelfView()
                     case .today, .focus, .calendar, .clipboard:

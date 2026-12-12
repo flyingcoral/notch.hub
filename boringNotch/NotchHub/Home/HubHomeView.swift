@@ -34,11 +34,7 @@ struct HubHomeView: View {
 
 struct HubMusicPane: View {
     @ObservedObject var musicManager = MusicManager.shared
-    @State private var liked = false
-    @State private var repeatMode = 0
-    @State private var addedTo: Set<String> = []
-
-    private let repeatLabels = ["Off", "All", "One"]
+    @ObservedObject var spotify = HubSpotify.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -67,48 +63,38 @@ struct HubMusicPane: View {
             }
 
             HStack(spacing: 6) {
-                Button {
-                    liked.toggle() // M2: Spotify "Liked Songs" via Web API
-                } label: {
-                    Image(systemName: liked ? "heart.fill" : "heart")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(liked ? HubTheme.music : HubTheme.textPrimary)
-                        .frame(width: 30, height: 26)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(HubTheme.surface2))
-                }
-                .buttonStyle(.plain)
-                .help(liked ? "In Liked Songs" : "Add to Liked Songs")
-
-                Button {
-                    repeatMode = (repeatMode + 1) % repeatLabels.count // M2: Spotify repeat off/context/track
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: repeatMode == 2 ? "repeat.1" : "repeat")
-                        Text(repeatLabels[repeatMode])
-                    }
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(repeatMode == 0 ? HubTheme.textTertiary : HubTheme.music)
-                    .padding(.horizontal, 8)
-                    .frame(height: 26)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(HubTheme.surface2))
-                }
-                .buttonStyle(.plain)
+                HubHeartButton()
+                HubRepeatButton()
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 5) {
-                    ForEach(HubSampleData.pinnedPlaylists, id: \.self) { name in
-                        HubPill(
-                            label: addedTo.contains(name) ? "✓ \(name)" : name,
-                            selected: addedTo.contains(name),
-                            selectedFill: HubTheme.music
-                        ) {
-                            if addedTo.contains(name) { addedTo.remove(name) } else { addedTo.insert(name) }
+            if let message = spotify.message {
+                Text(message)
+                    .font(.system(size: 10))
+                    .foregroundStyle(HubTheme.textTertiary)
+                    .lineLimit(2)
+            } else if spotify.pinnedPlaylists.isEmpty {
+                Text(spotify.isConnected ? "Pin up to 3 playlists in the Music tab" : "Connect Spotify in Settings → Notch Hub")
+                    .font(.system(size: 10))
+                    .foregroundStyle(HubTheme.textTertiary)
+                    .lineLimit(2)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 5) {
+                        ForEach(spotify.pinnedPlaylists) { playlist in
+                            let added = spotify.addedTo.contains(playlist.id)
+                            HubPill(
+                                label: added ? "✓ \(playlist.name)" : playlist.name,
+                                selected: added,
+                                selectedFill: HubTheme.music
+                            ) {
+                                spotify.add(to: playlist)
+                            }
                         }
                     }
                 }
             }
         }
+        .task { await spotify.refreshPlayer() }
     }
 
     private func controlButton(_ systemName: String, action: @escaping () -> Void) -> some View {

@@ -27,6 +27,9 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $selectedTab) {
+                NavigationLink(value: "NotchHub") { // NotchHub: our settings pane
+                    Label("Notch Hub", systemImage: "sparkles")
+                }
                 NavigationLink(value: "General") {
                     Label("General", systemImage: "gear")
                 }
@@ -71,6 +74,8 @@ struct SettingsView: View {
         } detail: {
             Group {
                 switch selectedTab {
+                case "NotchHub": // NotchHub
+                    HubSettingsView()
                 case "General":
                     GeneralSettings()
                 case "Appearance":
