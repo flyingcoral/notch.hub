@@ -8,7 +8,6 @@
 //
 
 import AppKit
-import AuthenticationServices
 import CryptoKit
 import Foundation
 
@@ -50,11 +49,9 @@ final class SpotifyAuth: NSObject, ObservableObject {
     private var accessToken: String?
     private var expiresAt: Date = .distantPast
     private var refreshTask: Task<String, Error>?
-    private var session: ASWebAuthenticationSession?
     /// The login in flight, so a callback that arrives through the URL scheme
     /// (when the browser hands notchhub:// back to macOS) can still finish it.
     private var pending: (state: String, verifier: String)?
-    private let anchorProvider = SpotifyAuthAnchor()
 
     var clientID: String {
         (UserDefaults.standard.string(forKey: Self.clientIDKey) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -87,24 +84,13 @@ final class SpotifyAuth: NSObject, ObservableObject {
         ]
         guard let url = components.url else { return }
 
+        // Open the login in the default browser. Spotify redirects to notchhub://spotify-callback,
+        // which macOS routes back to the app (CFBundleURLTypes → AppDelegate → handleCallback).
+        // ASWebAuthenticationSession silently showed nothing from the notch app, so it's not used.
         pending = (state, verifier)
-        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme) { [weak self] callbackURL, error in
-            let cancelled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
-            let errorText = error?.localizedDescription
-            Task { @MainActor in
-                guard let self else { return }
-                self.session = nil
-                if let callbackURL { await self.handleCallback(callbackURL); return }
-                // The browser may have handed the callback to macOS instead; handleCallback
-                // will still accept it while `pending` is set.
-                if cancelled { return }
-                if let errorText, self.pending != nil { self.lastError = errorText }
-            }
-        }
-        session.presentationContextProvider = anchorProvider
-        self.session = session
-        if !session.start() {
-            lastError = "Couldn't open the Spotify login window."
+        if !NSWorkspace.shared.open(url) {
+            pending = nil
+            lastError = "Couldn't open the Spotify login page."
         }
     }
 
@@ -117,8 +103,7 @@ final class SpotifyAuth: NSObject, ObservableObject {
         let returnedState = items.first { $0.name == "state" }?.value
         let errorParam = items.first { $0.name == "error" }?.value
         self.pending = nil
-        session?.cancel()
-        session = nil
+        NSApp.activate(ignoringOtherApps: true)
         if let errorParam { lastError = "Spotify login failed: \(errorParam)"; return }
         guard returnedState == pending.state, let code else {
             lastError = "Spotify login didn't return a code."
@@ -231,14 +216,5 @@ final class SpotifyAuth: NSObject, ObservableObject {
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
-    }
-}
-
-/// Supplies a window for the login sheet. The settings window is usually the key window.
-final class SpotifyAuthAnchor: NSObject, ASWebAuthenticationPresentationContextProviding {
-    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        MainActor.assumeIsolated {
-            NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible } ?? NSWindow()
-        }
     }
 }
