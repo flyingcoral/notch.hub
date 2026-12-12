@@ -3,7 +3,7 @@
 //  boringNotch
 //
 //  NotchHub: placeholder data for M1. Each milestone replaces one block with real data:
-//  tasks -> M3 (Things 3), meeting -> M5 (Calendar), playlists -> M2 (Spotify).
+//  tasks -> M3 (Things 3), meeting -> M5 (Calendar). Playlists went live in M2.
 //
 
 import Foundation
@@ -38,6 +38,4 @@ enum HubSampleData {
         detail: "Google Meet · 6 people",
         minutesAway: 12
     )
-
-    static let pinnedPlaylists = ["Focus Flow", "Late Night", "Road"]
 }

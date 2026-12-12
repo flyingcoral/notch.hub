@@ -11,7 +11,7 @@ import SwiftUI
 
 class SpotifyController: MediaControllerProtocol {
     func setFavorite(_ favorite: Bool) async {
-        //Placeholder
+        await MainActor.run { HubSpotify.shared.setLiked(favorite) } // NotchHub: Spotify Web API heart (NotchHub/Music)
     }
     
     // MARK: - Properties
@@ -27,7 +27,7 @@ class SpotifyController: MediaControllerProtocol {
         return true
     }
 
-    var supportsFavorite: Bool { false }
+    var supportsFavorite: Bool { true } // NotchHub: heart via Web API
 
     private var notificationTask: Task<Void, Never>?
     
