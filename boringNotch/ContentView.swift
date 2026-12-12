@@ -363,7 +363,7 @@ struct ContentView: View {
                     case .calendar:
                         HubCalendarView() // NotchHub: agenda + month grid (M5)
                     case .clipboard:
-                        HubPlaceholderView.forView(coordinator.currentView) // NotchHub
+                        HubClipboardView() // NotchHub: clipboard history (M8)
                     }
                 }
                 .transition(

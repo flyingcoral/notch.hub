@@ -13,6 +13,8 @@ extension KeyboardShortcuts.Name {
     static let hubFocusToggle = Self("hubFocusToggle", default: .init(.f, modifiers: [.option, .command]))
     /// ⌥⌘H: Quiet 1h on / off.
     static let hubQuietToggle = Self("hubQuietToggle", default: .init(.h, modifiers: [.option, .command]))
+    /// ⌥⌘V: open Clipboard history (handled in AppDelegate, which owns the notch view models).
+    static let hubClipboard = Self("hubClipboard", default: .init(.v, modifiers: [.option, .command]))
 }
 
 @MainActor
@@ -33,6 +35,7 @@ enum HubBootstrap {
 
         _ = HubLiveState.shared
         HubFocusGuard.shared.start()
+        HubClipboard.shared.start()
         _ = HubSpotify.shared
         HubMeetings.shared.start()
         Task { await HubNotion.shared.flush() }
