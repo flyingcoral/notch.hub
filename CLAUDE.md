@@ -13,7 +13,7 @@ New to GitHub and Xcode. Explain each git/GitHub step in one plain line as you d
 
 - **Our code lives in `boringNotch/NotchHub/`**, one folder per module: `Music/`, `Things/`, `Focus/`, `Meetings/`, `Guard/`, `Tray/`, `Clipboard/`, `Shared/`.
 - Touch upstream files only where we must hook in (e.g. `MediaControllers/SpotifyController.swift` `setFavorite`, tab enums, `NotchHomeView.swift`). Keep those edits small and marked `// NotchHub:` so upstream syncs stay easy.
-- The Xcode project uses synchronized folders: new files under `boringNotch/` are picked up automatically, no `project.pbxproj` edits needed.
+- `boringNotch/NotchHub/` is a synchronized folder in the Xcode project: new files under it are compiled automatically, no `project.pbxproj` edits needed. The rest of `boringNotch/` uses classic groups, so a new file outside `NotchHub/` must be added to `project.pbxproj`.
 
 ## Rules
 
