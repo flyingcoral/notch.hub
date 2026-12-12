@@ -3,7 +3,8 @@
 //  boringNotch
 //
 //  NotchHub: two-finger horizontal swipe on the trackpad moves between tabs while the
-//  notch is open, one tab per swipe, in the tab bar's order. Swipes that start over a
+//  notch is open, one tab per swipe, in the tab bar's order (fingers right → next).
+//  Tab / Shift+Tab do the same (wrapping) while the notch has the keyboard. Swipes that start over a
 //  horizontally scrollable list (playlists, category pills) are left to that list.
 //
 
@@ -14,10 +15,11 @@ enum HubTabs {
     /// The tab bar's order (components/Tabs/TabSelectionView.swift).
     static var order: [NotchViews] { tabs.map(\.view) }
 
-    static func step(from current: NotchViews, by offset: Int) -> NotchViews? {
+    static func step(from current: NotchViews, by offset: Int, wrap: Bool = false) -> NotchViews? {
         let order = order
-        guard let index = order.firstIndex(of: current) else { return nil }
-        let next = index + offset
+        guard let index = order.firstIndex(of: current), !order.isEmpty else { return nil }
+        var next = index + offset
+        if wrap { next = (next % order.count + order.count) % order.count }
         guard order.indices.contains(next) else { return nil }
         return order[next]
     }
@@ -47,6 +49,7 @@ private struct HubTabSwipeMonitor: NSViewRepresentable {
         /// Points of finger travel needed to change tab.
         private let threshold: CGFloat = 70
         private var monitor: Any?
+        private var keyMonitor: Any?
         private var accumulated: CGFloat = 0
         private var firedThisGesture = false
         private var ignoringThisGesture = false
@@ -58,11 +61,29 @@ private struct HubTabSwipeMonitor: NSViewRepresentable {
                 self.handle(event, in: window)
                 return event
             }
+            // Tab / Shift+Tab move between tabs while the notch has the keyboard.
+            keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak view] event in
+                guard let view, let window = view.window, event.window === window,
+                      event.keyCode == 48 // Tab
+                else { return event }
+                let mods = event.modifierFlags.intersection([.command, .option, .control])
+                guard mods.isEmpty else { return event }
+                // A multi-line text area (focus notes) keeps Tab for itself.
+                if let editor = window.firstResponder as? NSTextView, !editor.isFieldEditor { return event }
+                let back = event.modifierFlags.contains(.shift)
+                let coordinator = BoringViewCoordinator.shared
+                guard let target = HubTabs.step(from: coordinator.currentView, by: back ? -1 : 1, wrap: true) else { return event }
+                window.makeFirstResponder(nil)
+                HubTabs.open(target)
+                return nil
+            }
         }
 
         func remove() {
             if let monitor { NSEvent.removeMonitor(monitor) }
+            if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
             monitor = nil
+            keyMonitor = nil
         }
 
         private func handle(_ event: NSEvent, in window: NSWindow) {
@@ -91,8 +112,8 @@ private struct HubTabSwipeMonitor: NSViewRepresentable {
 
             firedThisGesture = true
             let coordinator = BoringViewCoordinator.shared
-            // Fingers left → next tab (like turning a page), fingers right → previous.
-            if let target = HubTabs.step(from: coordinator.currentView, by: accumulated < 0 ? 1 : -1) {
+            // Fingers right → next tab, fingers left → previous (the tab bar slides with your fingers).
+            if let target = HubTabs.step(from: coordinator.currentView, by: accumulated > 0 ? 1 : -1) {
                 HubTabs.open(target)
             }
         }
