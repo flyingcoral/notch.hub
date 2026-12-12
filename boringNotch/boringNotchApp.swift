@@ -413,6 +413,31 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        // NotchHub: ⌥⌘V opens the Clipboard tab with search focused (stays open, no 3 s auto-close)
+        KeyboardShortcuts.onKeyDown(for: .hubClipboard) { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self = self else { return }
+                let mouseLocation = NSEvent.mouseLocation
+                var viewModel = self.vm
+                if Defaults[.showOnAllDisplays] {
+                    for screen in NSScreen.screens where screen.frame.contains(mouseLocation) {
+                        if let uuid = screen.displayUUID, let screenViewModel = self.viewModels[uuid] {
+                            viewModel = screenViewModel
+                            break
+                        }
+                    }
+                }
+                self.closeNotchTask?.cancel()
+                self.closeNotchTask = nil
+                HubClipboardHotkey.requestFocus()
+                if viewModel.notchState == .closed {
+                    viewModel.open()
+                } else {
+                    HubClipboardHotkey.makeNotchKey()
+                }
+            }
+        }
+
         if !Defaults[.showOnAllDisplays] {
             let viewModel = self.vm
             let window = createBoringNotchWindow(

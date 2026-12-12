@@ -61,3 +61,10 @@ All on by default; switch in Settings → Notch Hub → Guard & Privacy.
 - **Recent downloads** shows your last 10 files and updates live. No setup.
 - **Google Drive**: needs Google Drive for desktop. In the Tray tab click **Pick folder…** and choose a folder under `CloudStorage → GoogleDrive-…` (one time; Notch Hub keeps the permission).
 - Drag a row out into Slack, Mail, WhatsApp or a browser upload. Right-click: Open, Quick Look, Copy, Reveal in Finder, Share… (AirDrop, Messages, Mail), Park on Shelf.
+
+## Clipboard (M8)
+
+- `⌥⌘V` opens the Clipboard tab with search focused: type to filter, `↑`/`↓` to move, `↵` to copy back, `esc` to hand the keyboard back.
+- Click any item to copy it. Pin keeps it forever. Filter by Text / Link / Image / File.
+- Settings → Notch Hub → Clipboard: retention (200 items, 30 days), apps never to record (e.g. your banking app's bundle ID), and optional **Paste into the app I was in** (asks for Accessibility).
+- Password-manager items marked "concealed" are skipped. Check once with yours: copy a password, it should not appear.

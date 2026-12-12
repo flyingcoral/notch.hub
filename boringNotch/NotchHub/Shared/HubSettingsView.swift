@@ -16,6 +16,7 @@ struct HubSettingsView: View {
             HubNotionSettingsSection()
             HubMeetingSettingsSection()
             HubPrivacySettingsSection()
+            HubClipboardSettingsSection()
         }
         .formStyle(.grouped)
         .navigationTitle("Notch Hub")
@@ -158,6 +159,39 @@ struct HubMeetingSettingsSection: View {
             Text("Meetings")
         } footer: {
             Text("All-day and declined events are always skipped. Titles are comma-separated and match the start of the event title. Granola opens a new note; Wispr Flow has no new-note link, so it is just opened.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct HubClipboardSettingsSection: View {
+    @AppStorage(HubClipboard.excludedAppsKey) private var excluded = ""
+    @AppStorage(HubClipboard.pasteIntoAppKey) private var pasteIntoApp = false
+    @AppStorage(HubClipboard.maxItemsKey) private var maxItems = 200
+    @AppStorage(HubClipboard.maxDaysKey) private var maxDays = 30
+    @State private var confirmClear = false
+
+    var body: some View {
+        Section {
+            KeyboardShortcuts.Recorder("Open Clipboard", name: .hubClipboard)
+            Stepper("Keep the last \(maxItems) items", value: $maxItems, in: 50...1000, step: 50)
+            Stepper("Keep items for \(maxDays) days", value: $maxDays, in: 1...365)
+            TextField("Never save from these apps (bundle IDs, comma-separated)", text: $excluded,
+                      prompt: Text("e.g. com.yourbank.app, com.1password.1password"))
+                .textFieldStyle(.roundedBorder)
+            Toggle("Paste into the app I was in (needs Accessibility)", isOn: $pasteIntoApp)
+                .onChange(of: pasteIntoApp) {
+                    if pasteIntoApp && !HubClipboard.accessibilityTrusted { HubClipboard.requestAccessibility() }
+                }
+            Button("Clear history (keeps pins)", role: .destructive) { confirmClear = true }
+                .confirmationDialog("Clear clipboard history? Pinned items stay.", isPresented: $confirmClear) {
+                    Button("Clear", role: .destructive) { HubClipboard.shared.clearUnpinned() }
+                }
+        } header: {
+            Text("Clipboard")
+        } footer: {
+            Text("Stored only on this Mac. Items that password managers mark as concealed are never saved. Pinned items are kept forever.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

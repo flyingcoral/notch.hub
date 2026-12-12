@@ -92,16 +92,3 @@ struct HubPlaceholderView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
-
-extension HubPlaceholderView {
-    /// NotchHub: placeholder for each view that isn't built yet.
-    static func forView(_ view: NotchViews) -> HubPlaceholderView {
-        switch view {
-        case .clipboard:
-            return HubPlaceholderView(title: "Clipboard", systemImage: "doc.on.clipboard", milestone: "M8",
-                                      summary: "Everything you've copied, searchable and pinnable. Shortcut ⌥⌘V.")
-        default:
-            return HubPlaceholderView(title: "Coming soon", systemImage: "sparkles", milestone: "a later milestone", summary: "")
-        }
-    }
-}
