@@ -346,9 +346,13 @@ struct ContentView: View {
                 VStack {
                     switch coordinator.currentView {
                     case .home:
-                        NotchHomeView(albumArtNamespace: albumArtNamespace)
+                        HubHomeView() // NotchHub: Home row replaces the upstream home view
+                    case .music:
+                        NotchHomeView(albumArtNamespace: albumArtNamespace) // NotchHub: upstream player lives on the Music tab for now
                     case .shelf:
                         ShelfView()
+                    case .today, .focus, .calendar, .clipboard:
+                        HubPlaceholderView.forView(coordinator.currentView) // NotchHub
                     }
                 }
                 .transition(

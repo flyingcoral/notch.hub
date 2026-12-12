@@ -13,14 +13,14 @@ New to GitHub and Xcode. Explain each git/GitHub step in one plain line as you d
 
 - **Our code lives in `boringNotch/NotchHub/`**, one folder per module: `Music/`, `Things/`, `Focus/`, `Meetings/`, `Guard/`, `Tray/`, `Clipboard/`, `Shared/`.
 - Touch upstream files only where we must hook in (e.g. `MediaControllers/SpotifyController.swift` `setFavorite`, tab enums, `NotchHomeView.swift`). Keep those edits small and marked `// NotchHub:` so upstream syncs stay easy.
-- The Xcode project uses synchronized folders: new files under `boringNotch/` are picked up automatically, no `project.pbxproj` edits needed.
+- `boringNotch/NotchHub/` is a synchronized folder in the Xcode project: new files under it are compiled automatically, no `project.pbxproj` edits needed. The rest of `boringNotch/` uses classic groups, so a new file outside `NotchHub/` must be added to `project.pbxproj`.
 
 ## Rules
 
 - **Secrets never go in git.** Spotify refresh token and Notion token live in the macOS Keychain. Build-time IDs (e.g. Spotify Client ID) go in `Secrets.xcconfig`, which is gitignored.
 - **Pull requests target this fork's `main` (`flyingcoral/notch.hub`), never `TheBoredTeam/boring.notch`.** Ignore the upstream PR template and its "target dev" rule; that's for upstream contributors.
 - One branch + PR per milestone (`m1/shell`, `m2/music`, …). The owner reviews and merges on GitHub.
-- GitHub Actions stay disabled on this fork (upstream release/nightly workflows need secrets we don't have).
+- GitHub Actions are on, for build checks only: the "Build for macOS" workflow compiles each push and PR. Keep upstream release/nightly workflows disabled (they need secrets we don't have). Ask before merging or pushing to `main`.
 - Building needs a Mac with Xcode: sign with the owner's Personal Team and a personal bundle ID; never commit `DEVELOPMENT_TEAM` or bundle ID changes.
 - Syncing upstream: GitHub's "Sync fork" button, or `git fetch upstream && git merge upstream/main` on a branch, then PR.
 
@@ -29,7 +29,7 @@ New to GitHub and Xcode. Explain each git/GitHub step in one plain line as you d
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Setup: fork, docs, stock build runs on the Mac | In progress |
-| M1 | Shell: Home row + pill nav + closed-notch live state (dummy data) | — |
+| M1 | Shell: Home row + pill nav + closed-notch live state (dummy data) | In review (PR #3) |
 | M2 | Music: Spotify Web API heart, playlists, repeat-one | — |
 | M3 | Today: Things 3 list, tag filters, tick-off, Focus button | — |
 | M4 | Focus: profiles 25/5 + 50/10, categories, notes, Notion log | — |
