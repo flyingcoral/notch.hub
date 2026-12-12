@@ -53,3 +53,7 @@ build/
 *.xcarchive
 *.dSYM
 
+
+# Notch Hub local secrets (never commit)
+Secrets.xcconfig
+*.env
