@@ -351,7 +351,9 @@ struct ContentView: View {
                         HubMusicView(albumArtNamespace: albumArtNamespace) // NotchHub: upstream player + Spotify heart/repeat/playlists
                     case .shelf:
                         ShelfView()
-                    case .today, .focus, .calendar, .clipboard:
+                    case .today:
+                        HubTodayView() // NotchHub: Things 3 Today (M3)
+                    case .focus, .calendar, .clipboard:
                         HubPlaceholderView.forView(coordinator.currentView) // NotchHub
                     }
                 }

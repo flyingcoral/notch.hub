@@ -156,75 +156,7 @@ struct HubFocusPane: View {
 
 // MARK: - Today
 
-struct HubTodayPane: View {
-    @State private var filter = "All"
-    @State private var done: Set<Int> = []
-
-    private var visibleTasks: [HubSampleTask] {
-        HubSampleData.tasks.filter { filter == "All" || $0.tag == filter }
-    }
-
-    private var openCount: Int {
-        HubSampleData.tasks.filter { !done.contains($0.id) }.count
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                HubPaneLabel(text: "Today · Things")
-                Spacer()
-                Text("\(openCount) open")
-                    .font(.system(size: 10))
-                    .foregroundStyle(HubTheme.textTertiary)
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 5) {
-                    ForEach(HubSampleData.taskTags, id: \.self) { tag in
-                        HubPill(label: tag, selected: tag == filter) { filter = tag }
-                    }
-                }
-            }
-
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(visibleTasks) { task in
-                        taskRow(task)
-                    }
-                }
-            }
-            .frame(maxHeight: 132)
-        }
-    }
-
-    private func taskRow(_ task: HubSampleTask) -> some View {
-        let isDone = done.contains(task.id)
-        return HStack(spacing: 8) {
-            Button {
-                if isDone { done.remove(task.id) } else { done.insert(task.id) }
-            } label: {
-                Circle()
-                    .strokeBorder(isDone ? HubTheme.textTertiary : HubTheme.textSecondary, lineWidth: 1.5)
-                    .background(Circle().fill(isDone ? HubTheme.textTertiary : Color.clear))
-                    .frame(width: 14, height: 14)
-            }
-            .buttonStyle(.plain)
-
-            Text(task.title)
-                .font(.system(size: 12))
-                .strikethrough(isDone)
-                .foregroundStyle(isDone ? HubTheme.textTertiary : HubTheme.textPrimary)
-                .lineLimit(1)
-
-            Spacer(minLength: 4)
-
-            Text(task.tag)
-                .font(.system(size: 9))
-                .foregroundStyle(HubTheme.textTertiary)
-        }
-        .frame(height: HubTheme.rowHeight)
-    }
-}
+// HubTodayPane lives in NotchHub/Things/HubTodayViews.swift (M3).
 
 // MARK: - Next meeting
 
