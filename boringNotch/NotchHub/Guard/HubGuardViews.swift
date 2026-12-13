@@ -73,7 +73,7 @@ struct HubPrivacySettingsSection: View {
         } header: {
             Text("Guard & Privacy")
         } footer: {
-            Text("Meeting mode turns on for calendar events with other people, or when the camera is on, or the mic has been on for 2 minutes. Quiet 1h runs your Shortcut “\(HubQuiet.onShortcut)” for Do Not Disturb (see docs/SETUP.md). No app can fully hide itself from screen sharing: share a window, not the whole screen.")
+            Text("Meeting mode turns on for calendar events with other people, or when the camera is on. Quiet 1h runs your Shortcut “\(HubQuiet.onShortcut)” for Do Not Disturb (see docs/SETUP.md). No app can fully hide itself from screen sharing: share a window, not the whole screen.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
