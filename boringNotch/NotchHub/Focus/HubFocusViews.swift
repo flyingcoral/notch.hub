@@ -254,7 +254,7 @@ struct HubFocusView: View {
             }
 
             HubPaneLabel(text: "Notes")
-            TextField(timer.isRunning ? "Notes for this session" : "Start a session to take notes",
+            TextField(timer.isRunning ? "Notes for this session" : "What you plan to do (optional)",
                       text: $timer.notes, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12))
@@ -262,7 +262,6 @@ struct HubFocusView: View {
                 .lineLimit(4...7)
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: 8).fill(HubTheme.surface1))
-                .disabled(!timer.isRunning)
         }
     }
 

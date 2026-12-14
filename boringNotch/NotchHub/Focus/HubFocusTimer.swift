@@ -178,7 +178,7 @@ final class HubFocusTimer: ObservableObject {
         let seconds = TimeInterval(profile.workMinutes * 60)
         title = draftTitle.isEmpty ? category.name : draftTitle
         thingsURL = draftThingsURL
-        notes = ""
+        // Keep notes typed before Start: they describe what this session is for.
         clearDraft()
         sessionStart = Date()
         plannedSeconds = seconds
