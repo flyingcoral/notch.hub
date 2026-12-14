@@ -47,3 +47,21 @@ enum FocusFormat {
         return String(format: "%02d:%02d", total / 60, total % 60)
     }
 }
+
+/// One round of a planned focus block: a work session plus its short break.
+struct HubFocusRound: Identifiable, Hashable, Codable {
+    var id = UUID()
+    var profileID: String
+    var title = ""
+    var thingsURL: String?
+}
+
+/// A block of focus time (often a calendar event) split into rounds that run back to back.
+struct HubFocusPlan: Hashable {
+    var name: String
+    var eventID: String?
+    var start: Date?
+    var end: Date?
+    var availableMinutes: Int
+    var rounds: [HubFocusRound]
+}
