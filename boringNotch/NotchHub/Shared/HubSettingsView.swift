@@ -69,6 +69,8 @@ struct HubFocusSettingsSection: View {
     @AppStorage(HubFocusTimer.customLongKey) private var longBreak = 15
     @AppStorage(HubFocusTimer.customAfterKey) private var after = 3
     @AppStorage(HubFocusTimer.planAskKey) private var planAsk = true
+    @AppStorage(HubFocusTimer.pingKey) private var ping = true
+    @AppStorage(HubFocusTimer.pingAllKey) private var pingAll = false
     @AppStorage(HubFocusTimer.planCalendarKey) private var planCalendar = HubFocusTimer.defaultPlanCalendar
 
     var body: some View {
@@ -83,7 +85,12 @@ struct HubFocusSettingsSection: View {
             }
             Toggle("Ask to start when a block on my plan calendar begins", isOn: $planAsk)
             TextField("Plan calendar", text: $planCalendar, prompt: Text(HubFocusTimer.defaultPlanCalendar))
-                .disabled(!planAsk)
+            Toggle("Ping when an event starts", isOn: $ping)
+            Picker("Ping for", selection: $pingAll) {
+                Text("Plan calendar only").tag(false)
+                Text("Every timed event").tag(true)
+            }
+            .disabled(!ping)
         } header: {
             Text("Focus")
         } footer: {

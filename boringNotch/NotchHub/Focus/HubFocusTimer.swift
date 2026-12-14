@@ -78,6 +78,9 @@ final class HubFocusTimer: ObservableObject {
     @Published private(set) var roundIndex = 0
     private var profileBeforePlan: FocusProfile?
     private var askedEventIDs: Set<String> = []
+    private var pingedEventIDs: Set<String> = []
+    static let pingKey = "hub.focus.eventPing"
+    static let pingAllKey = "hub.focus.eventPingAll"
 
     @Published var profile: FocusProfile { didSet { UserDefaults.standard.set(profile.id, forKey: Self.profileKey) } }
     @Published var category: FocusCategory { didSet { UserDefaults.standard.set(category.id, forKey: Self.categoryKey) } }
@@ -284,6 +287,7 @@ final class HubFocusTimer: ObservableObject {
     /// get its rounds ready and ask with a one-click Start.
     func checkPlanEvents(_ events: [HubMeeting], now: Date) {
         let d = UserDefaults.standard
+        pingIfEventStarted(events, now: now)
         guard d.object(forKey: Self.planAskKey) as? Bool ?? true, !isRunning, planDraft == nil else { return }
         let calendarName = (d.string(forKey: Self.planCalendarKey) ?? Self.defaultPlanCalendar)
             .trimmingCharacters(in: .whitespaces).lowercased()
@@ -297,6 +301,24 @@ final class HubFocusTimer: ObservableObject {
         planBlock(for: event)
         guard let plan = planDraft else { return }
         HubGuardNotifications.shared.postBlock(name: plan.name, summary: Self.summary(of: plan.rounds, timer: self))
+    }
+
+    /// A ping when an event starts (plan calendar only, or every timed event), even mid-session,
+    /// so you know it's time to start the next block.
+    private func pingIfEventStarted(_ events: [HubMeeting], now: Date) {
+        let d = UserDefaults.standard
+        guard d.object(forKey: Self.pingKey) as? Bool ?? true else { return }
+        let all = d.bool(forKey: Self.pingAllKey)
+        let calendarName = (d.string(forKey: Self.planCalendarKey) ?? Self.defaultPlanCalendar)
+            .trimmingCharacters(in: .whitespaces).lowercased()
+        let started = events.filter {
+            !$0.isAllDay && $0.start <= now && now < $0.start.addingTimeInterval(60)
+                && (all || $0.calendarTitle.lowercased() == calendarName)
+                && !pingedEventIDs.contains($0.id)
+        }
+        guard !started.isEmpty else { return }
+        started.forEach { pingedEventIDs.insert($0.id) }
+        NSSound(named: NSSound.Name("Ping"))?.play()
     }
 
     /// "2 × 50/10 + 1 × 25/5"
