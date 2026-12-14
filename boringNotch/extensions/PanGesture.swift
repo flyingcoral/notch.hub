@@ -126,7 +126,10 @@ private struct ScrollMonitor: NSViewRepresentable {
 
             // Scale non-precise (mouse wheel) scrolling deltas so they feel similar to
             // trackpad gestures.
-            let raw = direction.signed(deltaX: event.scrollingDeltaX, deltaY: event.scrollingDeltaY)
+            // NotchHub: measure finger movement, so "swipe up to close" holds with natural
+            // scrolling on or off (deltas are reversed when it's off).
+            let flip: CGFloat = event.isDirectionInvertedFromDevice ? 1 : -1
+            let raw = direction.signed(deltaX: event.scrollingDeltaX * flip, deltaY: event.scrollingDeltaY * flip)
             let scale: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 8
             let s = raw * scale
             guard s.magnitude > noiseThreshold else { return }

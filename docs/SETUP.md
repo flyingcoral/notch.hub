@@ -49,8 +49,8 @@ All on by default; switch in Settings → Notch Hub → Guard & Privacy.
 
 - **Focus Guard**: after 5 min of keyboard/mouse use with no focus session and no meeting, the closed notch shows `Focus?` and Home offers `25/5 · 50/10 · Not now`. At 15 min you get one macOS notification (allow notifications when asked), then it stays quiet until your next stretch of work. Pause it from the menu-bar icon (1h or until tomorrow).
 - **Stealth**: the closed notch shows a note icon and bars instead of album art, and no song-title pop-ups.
-- **Meeting mode**: during a calendar event with other people, or while the camera is on, or the mic has been on for 2+ minutes, the closed notch goes black and hover doesn't open it. `⇧⌘I` still opens it.
-- **Quiet 1h** (`⌥⌘H`, the moon button, or the menu-bar icon): hides the notch, pauses Focus Guard, and turns on Do Not Disturb through a Shortcut you make once:
+- **Meeting mode**: during a calendar event with other people, or while the camera is on, the closed notch goes black and hover doesn't open it. `⇧⌘I` still opens it.
+- **Quiet 1h** (`⌥⌘H`, the moon button, or the menu-bar icon): hides the notch and pauses Focus Guard for an hour. It leaves your Focus settings alone. Optional, if you also want it to turn on Do Not Disturb: make a Shortcut once and tick "Quiet also runs the Shortcut" in settings:
   1. Open **Shortcuts** → `+` → name it exactly **Notch Quiet**.
   2. Add **Adjust Date**: Add `1` `hours` to `Current Date`.
   3. Add **Set Focus**: Turn `Do Not Disturb` `On` until `Time` → pick **Adjusted Date**.

@@ -2,9 +2,10 @@
 //  HubQuiet.swift
 //  boringNotch
 //
-//  NotchHub: Quiet 1h (brief 6.6 layer 3). Hides the notch, pauses Focus Guard and turns on
-//  Do Not Disturb by running your Shortcut "Notch Quiet" (apps can't toggle Focus directly).
-//  Ending early runs "Notch Quiet Off" if you made one.
+//  NotchHub: Quiet 1h (brief 6.6 layer 3). Hides the notch and pauses Focus Guard nudges.
+//  It leaves macOS Focus alone unless you opt in to running your Shortcut "Notch Quiet"
+//  (apps can't mute other apps' notifications or toggle Focus directly).
+//  Ending early runs "Notch Quiet Off" if you made one and opted in.
 //
 
 import AppKit
@@ -17,6 +18,8 @@ final class HubQuiet: ObservableObject {
     static let onShortcut = "Notch Quiet"
     static let offShortcut = "Notch Quiet Off"
     static let useOffShortcutKey = "hub.quiet.useOffShortcut"
+    static let useShortcutKey = "hub.quiet.useShortcut"
+    static var usesShortcut: Bool { UserDefaults.standard.bool(forKey: useShortcutKey) }
 
     @Published private(set) var endsAt: Date?
     @Published private(set) var now = Date()
@@ -40,7 +43,7 @@ final class HubQuiet: ObservableObject {
     func start(hours: Double = 1) {
         now = Date()
         endsAt = now.addingTimeInterval(hours * 3600)
-        Self.runShortcut(Self.onShortcut)
+        if Self.usesShortcut { Self.runShortcut(Self.onShortcut) }
         HubLiveState.shared.recompute()
         timer?.cancel()
         timer = Task { [weak self] in
@@ -65,7 +68,7 @@ final class HubQuiet: ObservableObject {
         timer = nil
         endsAt = nil
         now = Date()
-        if runOffShortcut && UserDefaults.standard.bool(forKey: Self.useOffShortcutKey) { Self.runShortcut(Self.offShortcut) }
+        if runOffShortcut && Self.usesShortcut && UserDefaults.standard.bool(forKey: Self.useOffShortcutKey) { Self.runShortcut(Self.offShortcut) }
         HubLiveState.shared.recompute()
     }
 

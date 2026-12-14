@@ -25,8 +25,6 @@ final class HubFocusGuard: ObservableObject {
     private static let notificationAfter: TimeInterval = 15 * 60
     /// An idle gap this long ends an "activity block".
     private static let blockGap: TimeInterval = 5 * 60
-    /// Mic must be in use this long before it counts as a call (dictation false positives).
-    private static let micMinimum: TimeInterval = 2 * 60
     private static let breakGrace: TimeInterval = 5 * 60
 
     @Published private(set) var isNudging = false
@@ -37,7 +35,6 @@ final class HubFocusGuard: ObservableObject {
     private var snoozedUntil: Date?
     private var notifiedThisBlock = false
     private var silentUntilNextBlock = false
-    private var micSince: Date?
     private var loop: Task<Void, Never>?
 
     var enabled: Bool { UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true }
@@ -102,14 +99,9 @@ final class HubFocusGuard: ObservableObject {
         let presence = HubPresence.shared
         let now = Date()
 
-        // Meeting detection (calendar with others, or camera, or mic > 2 min).
-        if presence.microphoneInUse {
-            if micSince == nil { micSince = now }
-        } else {
-            micSince = nil
-        }
-        let micCall = micSince.map { now.timeIntervalSince($0) >= Self.micMinimum } ?? false
-        let meeting = HubMeetings.shared.inMeetingWithOthers || presence.cameraInUse || micCall
+        // Meeting detection: a calendar event with others, or the camera on.
+        // (Mic use isn't counted: dictation and note-taking apps keep it open.)
+        let meeting = HubMeetings.shared.inMeetingWithOthers || presence.cameraInUse
         if meeting != inMeeting { inMeeting = meeting }
         let meetingMode = meetingModeEnabled && meeting
         if HubLiveState.shared.meetingModeActive != meetingMode {

@@ -11,6 +11,7 @@ import SwiftUI
 struct HubSettingsView: View {
     var body: some View {
         Form {
+            HubTabOrderSettingsSection()
             HubSpotifySettingsSection()
             HubFocusSettingsSection()
             HubNotionSettingsSection()
@@ -195,5 +196,57 @@ struct HubClipboardSettingsSection: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+// MARK: - Tab order
+
+struct HubTabOrderSettingsSection: View {
+    @AppStorage(hubTabOrderKey) private var tabOrder = ""
+
+    var body: some View {
+        Section {
+            List {
+                ForEach(orderedTabs(tabOrder)) { tab in
+                    HStack(spacing: 8) {
+                        Image(systemName: "line.3.horizontal")
+                            .foregroundStyle(.tertiary)
+                        Image(systemName: tab.icon)
+                            .frame(width: 18)
+                        Text(tab.label)
+                        Spacer()
+                        Button { move(tab, by: -1) } label: { Image(systemName: "chevron.up") }
+                            .buttonStyle(.borderless)
+                            .disabled(orderedTabs(tabOrder).first?.id == tab.id)
+                        Button { move(tab, by: 1) } label: { Image(systemName: "chevron.down") }
+                            .buttonStyle(.borderless)
+                            .disabled(orderedTabs(tabOrder).last?.id == tab.id)
+                    }
+                }
+                .onMove { from, to in
+                    var labels = orderedTabs(tabOrder).map(\.label)
+                    labels.move(fromOffsets: from, toOffset: to)
+                    tabOrder = labels.joined(separator: ",")
+                }
+            }
+            .frame(height: CGFloat(defaultTabs.count) * 28 + 8)
+            Button("Reset to default order") { tabOrder = "" }
+                .disabled(tabOrder.isEmpty)
+        } header: {
+            Text("Tabs")
+        } footer: {
+            Text("Drag a row, or use the arrows, to change the order of the notch tabs. Swiping follows the same order.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func move(_ tab: TabModel, by offset: Int) {
+        var labels = orderedTabs(tabOrder).map(\.label)
+        guard let index = labels.firstIndex(of: tab.label) else { return }
+        let target = index + offset
+        guard labels.indices.contains(target) else { return }
+        labels.swapAt(index, target)
+        tabOrder = labels.joined(separator: ",")
     }
 }

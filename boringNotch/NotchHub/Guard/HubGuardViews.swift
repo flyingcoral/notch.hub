@@ -58,6 +58,7 @@ struct HubPrivacySettingsSection: View {
     @AppStorage(HubFocusGuard.stealthKey) private var stealth = true
     @AppStorage(HubFocusGuard.meetingModeKey) private var meetingMode = true
     @AppStorage(HubQuiet.useOffShortcutKey) private var useOffShortcut = false
+    @AppStorage(HubQuiet.useShortcutKey) private var useShortcut = false
 
     var body: some View {
         Section {
@@ -69,11 +70,13 @@ struct HubPrivacySettingsSection: View {
                 .onChange(of: stealth) { HubLiveState.shared.recompute() }
             Toggle("Meeting mode: notch goes black during calls", isOn: $meetingMode)
             KeyboardShortcuts.Recorder("Quiet 1h", name: .hubQuietToggle)
+            Toggle("Quiet also runs the Shortcut “\(HubQuiet.onShortcut)” (e.g. to turn on Do Not Disturb)", isOn: $useShortcut)
             Toggle("Ending Quiet early runs the Shortcut “\(HubQuiet.offShortcut)”", isOn: $useOffShortcut)
+                .disabled(!useShortcut)
         } header: {
             Text("Guard & Privacy")
         } footer: {
-            Text("Meeting mode turns on for calendar events with other people, or when the camera is on, or the mic has been on for 2 minutes. Quiet 1h runs your Shortcut “\(HubQuiet.onShortcut)” for Do Not Disturb (see docs/SETUP.md). No app can fully hide itself from screen sharing: share a window, not the whole screen.")
+            Text("Meeting mode turns on for calendar events with other people, or when the camera is on. Quiet 1h hides the notch and pauses Notch Hub's own nudges for an hour; it doesn't change your Focus unless you turn on the Shortcut option above. No app can fully hide itself from screen sharing: share a window, not the whole screen.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
