@@ -241,6 +241,9 @@ struct HubCalendarView: View {
             Spacer(minLength: 6)
             if !past && !event.isAllDay {
                 HubJoinButtons(meeting: event, compact: true)
+                if event.videoURL == nil && event.otherAttendees == 0 {
+                    HubPlanBlockButton(event: event)
+                }
             }
         }
         .frame(height: 36)
@@ -330,5 +333,28 @@ struct HubCalendarView: View {
               let firstWeek = calendar.dateInterval(of: .weekOfYear, for: month.start) else { return [] }
         return (0..<42).compactMap { calendar.date(byAdding: .day, value: $0, to: firstWeek.start) }
             .map { calendar.startOfDay(for: $0) }
+    }
+}
+
+/// "▶ Focus" on a solo calendar block: opens the Focus tab's planner for it.
+struct HubPlanBlockButton: View {
+    let event: HubMeeting
+    @ObservedObject var timer = HubFocusTimer.shared
+
+    var body: some View {
+        Button {
+            timer.planBlock(for: event)
+            BoringViewCoordinator.shared.currentView = .focus
+        } label: {
+            Label("Focus", systemImage: "play.fill")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(HubTheme.textPrimary)
+                .padding(.horizontal, 9)
+                .frame(height: 22)
+                .background(Capsule().fill(HubTheme.surface2))
+        }
+        .buttonStyle(.plain)
+        .disabled(timer.isRunning)
+        .help("Plan this block as focus rounds")
     }
 }

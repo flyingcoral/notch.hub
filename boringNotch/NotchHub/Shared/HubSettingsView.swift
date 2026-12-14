@@ -68,6 +68,10 @@ struct HubFocusSettingsSection: View {
     @AppStorage(HubFocusTimer.customShortKey) private var shortBreak = 8
     @AppStorage(HubFocusTimer.customLongKey) private var longBreak = 15
     @AppStorage(HubFocusTimer.customAfterKey) private var after = 3
+    @AppStorage(HubFocusTimer.planAskKey) private var planAsk = true
+    @AppStorage(HubFocusTimer.pingKey) private var ping = true
+    @AppStorage(HubFocusTimer.pingAllKey) private var pingAll = false
+    @AppStorage(HubFocusTimer.planCalendarKey) private var planCalendar = HubFocusTimer.defaultPlanCalendar
 
     var body: some View {
         Section {
@@ -79,10 +83,18 @@ struct HubFocusSettingsSection: View {
                 Stepper("Long break: \(longBreak) min", value: $longBreak, in: 1...90)
                 Stepper("Long break after \(after) sessions", value: $after, in: 1...10)
             }
+            Toggle("Ask to start when a block on my plan calendar begins", isOn: $planAsk)
+            TextField("Plan calendar", text: $planCalendar, prompt: Text(HubFocusTimer.defaultPlanCalendar))
+            Toggle("Ping when an event starts", isOn: $ping)
+            Picker("Ping for", selection: $pingAll) {
+                Text("Plan calendar only").tag(false)
+                Text("Every timed event").tag(true)
+            }
+            .disabled(!ping)
         } header: {
             Text("Focus")
         } footer: {
-            Text("Sprint 25/5 and Deep 50/10 are always there. The custom profile shows up as a third button.")
+            Text("Sprint 25/5 and Deep 50/10 are always there. The custom profile shows up as a third button. Blocks on the plan calendar get a ▶ Focus button in the Calendar tab and run as back-to-back rounds.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

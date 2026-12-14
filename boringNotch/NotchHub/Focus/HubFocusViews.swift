@@ -56,9 +56,18 @@ struct HubFocusControls: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            if !timer.isRunning {
+            if !timer.isRunning, let plan = timer.planDraft {
+                filled("Start block · \(plan.rounds.count) round\(plan.rounds.count == 1 ? "" : "s")", color: timer.category.color) {
+                    timer.startPlan()
+                }
+                .disabled(plan.rounds.isEmpty)
+                outline("Cancel") { timer.cancelPlan() }
+            } else if !timer.isRunning {
                 filled(timer.draftTitle.isEmpty ? "Start focus" : "Start: \(timer.draftTitle)", color: timer.category.color) {
                     timer.start()
+                }
+                if large {
+                    outline("Plan a block") { timer.planBlock() }
                 }
             } else if timer.phase.isBreak {
                 outline(timer.isPaused ? "Resume" : "Pause") { timer.togglePause() }
@@ -197,16 +206,21 @@ struct HubFocusView: View {
     private var timerColumn: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                HubPaneLabel(text: timer.isRunning ? "\(timer.phase.label) · \(timer.profile.name)" : "Profile",
+                HubPaneLabel(text: timer.isRunning ? "\(timer.phase.label) · \(timer.profile.name)" : (timer.planDraft != nil ? "Block · first round" : "Profile"),
                              color: timer.isRunning ? timer.category.color : HubTheme.textTertiary)
                 Spacer()
-                if timer.isRunning {
+                if let plan = timer.activePlan {
+                    Text("Round \(timer.roundIndex + 1) of \(plan.rounds.count) · \(plan.name)")
+                        .font(.system(size: 10))
+                        .foregroundStyle(HubTheme.textTertiary)
+                        .lineLimit(1)
+                } else if timer.isRunning {
                     Text("Session \(timer.completedInCycle % max(1, timer.profile.longBreakAfter) + 1) of \(timer.profile.longBreakAfter)")
                         .font(.system(size: 10))
                         .foregroundStyle(HubTheme.textTertiary)
                 }
             }
-            if !timer.isRunning { HubProfilePicker() }
+            if !timer.isRunning && timer.planDraft == nil { HubProfilePicker() }
 
             Text(FocusFormat.clock(timer.remaining))
                 .font(.system(size: 72, weight: .semibold, design: .rounded))
@@ -224,7 +238,16 @@ struct HubFocusView: View {
         }
     }
 
+    @ViewBuilder
     private var notesColumn: some View {
+        if timer.planDraft != nil && !timer.isRunning {
+            HubBlockPlanner()
+        } else {
+            sessionNotesColumn
+        }
+    }
+
+    private var sessionNotesColumn: some View {
         VStack(alignment: .leading, spacing: 8) {
             if timer.awaitingStopReason != nil {
                 HubStopReasonPrompt()
@@ -360,5 +383,125 @@ struct HubSessionRow: View {
         }
         .padding(6)
         .background(RoundedRectangle(cornerRadius: 8).fill(HubTheme.surface1))
+    }
+}
+
+// MARK: - Block planner
+
+/// Split a block (a calendar event or a length you pick) into 50/10 and 25/5 rounds,
+/// each optionally for a task. Rounds then run back to back.
+struct HubBlockPlanner: View {
+    @ObservedObject var timer = HubFocusTimer.shared
+
+    var body: some View {
+        if let plan = timer.planDraft {
+            let planned = timer.plannedMinutes(plan)
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(plan.name)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(HubTheme.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 6)
+                    Text(header(plan))
+                        .font(.system(size: 10))
+                        .foregroundStyle(HubTheme.textTertiary)
+                        .lineLimit(1)
+                }
+
+                if plan.eventID == nil {
+                    HStack(spacing: 5) {
+                        ForEach([60, 90, 120, 180], id: \.self) { minutes in
+                            HubPill(label: minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h \(minutes % 60)m",
+                                    selected: plan.availableMinutes == minutes) {
+                                timer.resizeDraft(minutes: minutes)
+                            }
+                        }
+                    }
+                }
+
+                HStack(spacing: 6) {
+                    ForEach(timer.profiles) { option in
+                        Button { timer.addRound(profileID: option.id) } label: {
+                            Text("+ \(option.shortLabel)")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(HubTheme.textPrimary)
+                                .padding(.horizontal, 9)
+                                .frame(height: 22)
+                                .background(Capsule().fill(HubTheme.surface2))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Spacer(minLength: 6)
+                    Text("\(planned) of \(plan.availableMinutes) min")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(planned > plan.availableMinutes ? HubTheme.destructive : HubTheme.textSecondary)
+                }
+
+                ProgressView(value: Double(min(planned, max(1, plan.availableMinutes))), total: Double(max(1, plan.availableMinutes)))
+                    .tint(planned > plan.availableMinutes ? HubTheme.destructive : timer.category.color)
+
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 4) {
+                        ForEach(Array(plan.rounds.enumerated()), id: \.element.id) { index, round in
+                            row(index: index, round: round)
+                        }
+                    }
+                }
+                Text("Tip: ▶ Focus on a task fills the next empty round.")
+                    .font(.system(size: 9))
+                    .foregroundStyle(HubTheme.textTertiary)
+            }
+        }
+    }
+
+    private func header(_ plan: HubFocusPlan) -> String {
+        guard let start = plan.start, let end = plan.end else { return "\(plan.availableMinutes) min" }
+        return "\(HubTimeFormat.time.string(from: start)) – \(HubTimeFormat.time.string(from: end)) · \(plan.availableMinutes) min left"
+    }
+
+    private func row(index: Int, round: HubFocusRound) -> some View {
+        HStack(spacing: 6) {
+            Text("\(index + 1)")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(HubTheme.textTertiary)
+                .frame(width: 12)
+            Text(timer.profile(id: round.profileID).shortLabel)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(HubTheme.textSecondary)
+                .padding(.horizontal, 6)
+                .frame(height: 18)
+                .background(Capsule().fill(HubTheme.surface2))
+            TextField("What for? (optional)", text: titleBinding(round.id))
+                .textFieldStyle(.plain)
+                .font(.system(size: 11))
+                .foregroundStyle(HubTheme.textPrimary)
+            if round.thingsURL != nil {
+                Image(systemName: "link")
+                    .font(.system(size: 9))
+                    .foregroundStyle(HubTheme.textTertiary)
+            }
+            Button { timer.removeRound(round.id) } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(HubTheme.textTertiary)
+                    .frame(width: 16, height: 16)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 24)
+        .background(RoundedRectangle(cornerRadius: 6).fill(HubTheme.surface1))
+    }
+
+    private func titleBinding(_ id: UUID) -> Binding<String> {
+        Binding(
+            get: { timer.planDraft?.rounds.first { $0.id == id }?.title ?? "" },
+            set: { text in
+                guard let i = timer.planDraft?.rounds.firstIndex(where: { $0.id == id }) else { return }
+                timer.planDraft?.rounds[i].title = text
+                if text.isEmpty { timer.planDraft?.rounds[i].thingsURL = nil }
+            }
+        )
     }
 }

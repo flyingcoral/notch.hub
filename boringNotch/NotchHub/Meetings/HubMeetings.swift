@@ -18,6 +18,7 @@ struct HubMeeting: Identifiable, Hashable {
     let end: Date
     let isAllDay: Bool
     let calendarColor: Color
+    var calendarTitle = ""
     let location: String
     let videoURL: URL?
     let otherAttendees: Int
@@ -102,6 +103,7 @@ final class HubMeetings: ObservableObject {
                 self.now = Date()
                 if ticks % 10 == 0 { await self.reload() } // every 5 min
                 self.publishLiveState()
+                HubFocusTimer.shared.checkPlanEvents(self.today, now: self.now)
                 ticks += 1
                 try? await Task.sleep(for: .seconds(30))
             }
@@ -175,6 +177,7 @@ final class HubMeetings: ObservableObject {
                     end: event.endDate,
                     isAllDay: event.isAllDay || Self.spansWholeDays(event),
                     calendarColor: Color(nsColor: event.calendar?.color ?? .systemBlue),
+                    calendarTitle: event.calendar?.title ?? "",
                     location: event.location ?? "",
                     videoURL: Self.videoLink(in: event),
                     otherAttendees: others.count

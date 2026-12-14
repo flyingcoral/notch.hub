@@ -167,6 +167,7 @@ final class HubFocusGuard: ObservableObject {
 final class HubGuardNotifications: NSObject, UNUserNotificationCenterDelegate {
     static let shared = HubGuardNotifications()
     private static let category = "HUB_FOCUS_GUARD"
+    private static let blockCategory = "HUB_FOCUS_BLOCK"
 
     func register() {
         let center = UNUserNotificationCenter.current()
@@ -176,6 +177,10 @@ final class HubGuardNotifications: NSObject, UNUserNotificationCenterDelegate {
         let later = UNNotificationAction(identifier: "later", title: "Not now (15 min)", options: [])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.category, actions: [sprint, deep, later], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: Self.blockCategory, actions: [
+                UNNotificationAction(identifier: "block.start", title: "Start", options: []),
+                UNNotificationAction(identifier: "block.later", title: "Not now", options: []),
+            ], intentIdentifiers: [], options: []),
         ])
     }
 
@@ -192,6 +197,20 @@ final class HubGuardNotifications: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// A block on the plan calendar just began: one-click Start with the suggested rounds.
+    func postBlock(name: String, summary: String) {
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "\(name) is starting"
+            content.body = "Start \(summary)? Or open the notch's Focus tab to change the rounds."
+            content.categoryIdentifier = Self.blockCategory
+            let request = UNNotificationRequest(identifier: "hub.block", content: content, trigger: nil)
+            center.add(request)
+        }
+    }
+
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
@@ -202,6 +221,12 @@ final class HubGuardNotifications: NSObject, UNUserNotificationCenterDelegate {
             case "sprint": guardian.startFocus(.sprint)
             case "deep": guardian.startFocus(.deep)
             case "later": guardian.notNow()
+            case "block.start": HubFocusTimer.shared.startPlan()
+            case "block.later": HubFocusTimer.shared.cancelPlan()
+            case UNNotificationDefaultActionIdentifier:
+                if response.notification.request.content.categoryIdentifier == Self.blockCategory {
+                    BoringViewCoordinator.shared.currentView = .focus
+                }
             default: break
             }
         }
