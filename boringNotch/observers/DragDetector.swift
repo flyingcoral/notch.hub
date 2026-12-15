@@ -40,11 +40,9 @@ final class DragDetector {
     
     /// Checks if the drag pasteboard contains valid content types that can be dropped on the shelf
     private func hasValidDragContent() -> Bool {
-        let validTypes: [NSPasteboard.PasteboardType] = [
-            .fileURL,
-            NSPasteboard.PasteboardType(UTType.url.identifier),
-            .string
-        ]
+        // NotchHub: files only (was .fileURL, URL and .string), so text and
+        // app-item drags such as Things to-dos don't open the Shelf.
+        let validTypes = NotchDragZone.fileTypes
         return dragPasteboard.types?.contains(where: validTypes.contains) ?? false
     }
 
