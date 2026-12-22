@@ -40,14 +40,20 @@ extension View {
 /// number keys work without clicking inside first. It hands the keyboard back when the notch closes.
 let hubKeysOnOpenKey = "hub.keys.onOpen"
 
+private var hubKeysOnOpen: Bool { UserDefaults.standard.object(forKey: hubKeysOnOpenKey) as? Bool ?? true }
+
 /// Takes the keyboard when it appears in the open notch (see hubKeysOnOpenKey).
+/// The panel is non-activating, so this gives it the keys without switching apps.
 private final class HubKeyGrabView: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard let window, UserDefaults.standard.object(forKey: hubKeysOnOpenKey) as? Bool ?? true else { return }
-        DispatchQueue.main.async { [weak window] in
-            guard let window, window.isVisible, !window.isKeyWindow else { return }
-            window.makeKey()
+        guard window != nil, hubKeysOnOpen else { return }
+        // Once now, and again after the open animation in case the panel wasn't ready.
+        for delay in [0.0, 0.25] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, let window = self.window, window.isVisible, !window.isKeyWindow else { return }
+                window.makeKey()
+            }
         }
     }
 }
@@ -70,6 +76,7 @@ private struct HubTabSwipeMonitor: NSViewRepresentable {
         private let threshold: CGFloat = 70
         private var monitor: Any?
         private var keyMonitor: Any?
+        private var clickMonitor: Any?
         private var accumulated: CGFloat = 0
         private var firedThisGesture = false
         private var ignoringThisGesture = false
@@ -79,6 +86,14 @@ private struct HubTabSwipeMonitor: NSViewRepresentable {
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self, weak view] event in
                 guard let self, let view, let window = view.window, event.window === window else { return event }
                 self.handle(event, in: window)
+                return event
+            }
+            // A click anywhere in the open notch, even on empty space, takes the keyboard back
+            // (the panel otherwise only becomes key for text fields).
+            clickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { [weak view] event in
+                guard hubKeysOnOpen, let view, let window = view.window, event.window === window,
+                      !window.isKeyWindow else { return event }
+                window.makeKey()
                 return event
             }
             // Tab / Shift+Tab move between tabs while the notch has the keyboard (it takes it on open).
@@ -111,8 +126,10 @@ private struct HubTabSwipeMonitor: NSViewRepresentable {
         func remove() {
             if let monitor { NSEvent.removeMonitor(monitor) }
             if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+            if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
             monitor = nil
             keyMonitor = nil
+            clickMonitor = nil
         }
 
         private func handle(_ event: NSEvent, in window: NSWindow) {
