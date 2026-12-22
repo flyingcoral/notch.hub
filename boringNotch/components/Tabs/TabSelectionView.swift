@@ -40,7 +40,7 @@ func orderedTabs(_ saved: String) -> [TabModel] {
 /// Tabs switched off in Settings → Notch Hub → Tabs (comma-separated labels). Home can't be hidden.
 /// Hidden tabs still open from their shortcuts (file drag → Tray, ⌥⌘V → Clipboard).
 let hubTabHiddenKey = "hub.tabs.hidden"
-let hubDefaultHiddenTabs = "Calendar,Tray,Music"
+let hubDefaultHiddenTabs = "Calendar,Tray,Music,Today"
 
 func visibleTabs(_ saved: String, hidden: String) -> [TabModel] {
     let off = Set(hidden.split(separator: ",").map { String($0) })
