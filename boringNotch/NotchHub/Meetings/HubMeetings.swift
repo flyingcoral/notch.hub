@@ -37,6 +37,10 @@ struct HubMeeting: Identifiable, Hashable {
     }
 
     func isInProgress(_ now: Date) -> Bool { start <= now && now < end }
+
+    // NotchHub: a real meeting has someone else on the invite or a video link.
+    // Solo blocks you made for yourself (e.g. "Wind down") are not meetings.
+    var isRealMeeting: Bool { otherAttendees > 0 || videoURL != nil }
 }
 
 enum HubNotesApp: String, CaseIterable, Identifiable {
@@ -77,9 +81,11 @@ final class HubMeetings: ObservableObject {
         today.first { !$0.isAllDay && $0.end > now }
     }
 
+    /// Minutes to the next real meeting, for the closed-notch "Meet in Xm" countdown.
+    /// Solo events (no other attendees, no video link) are skipped.
     var minutesToNext: Int? {
-        guard let next, next.start > now else { return nil }
-        return next.minutesUntil(now)
+        guard let meeting = today.first(where: { !$0.isAllDay && $0.isRealMeeting && $0.start > now }) else { return nil }
+        return meeting.minutesUntil(now)
     }
 
     /// A scheduled meeting in progress with at least one other person (solo blocks don't count).
