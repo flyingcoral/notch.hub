@@ -77,16 +77,20 @@ enum SpotifyWebAPI {
     }
 
     /// Current repeat state and track URI, or nil when nothing is playing.
-    static func playerState() async throws -> (repeatState: HubRepeatState, trackURI: String?)? {
+    static func playerState() async throws -> (repeatState: HubRepeatState, trackURI: String?, repeatAllowed: Bool)? {
         let data = try await send("GET", "/me/player")
         guard !data.isEmpty else { return nil }
         struct Player: Decodable {
             struct Item: Decodable { let uri: String? }
+            struct Actions: Decodable { let disallows: [String: Bool]? }
             let repeat_state: String?
             let item: Item?
+            let actions: Actions?
         }
         let player = try JSONDecoder().decode(Player.self, from: data)
-        return (HubRepeatState(rawValue: player.repeat_state ?? "off") ?? .off, player.item?.uri)
+        let blocked = player.actions?.disallows ?? [:]
+        let repeatAllowed = blocked["toggling_repeat_context"] != true || blocked["toggling_repeat_track"] != true
+        return (HubRepeatState(rawValue: player.repeat_state ?? "off") ?? .off, player.item?.uri, repeatAllowed)
     }
 
     /// Why Spotify refuses a player command: the raw player facts, for the log and the message.

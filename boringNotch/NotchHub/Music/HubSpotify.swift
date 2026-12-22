@@ -23,6 +23,8 @@ final class HubSpotify: ObservableObject {
     @Published private(set) var trackURI: String?
     @Published private(set) var isLiked = false
     @Published private(set) var repeatState: HubRepeatState = .off
+    /// False when Spotify itself blocks repeat for what's playing (its own repeat button is greyed out too).
+    @Published private(set) var repeatAllowed = true
     @Published private(set) var playlists: [HubPlaylist] = []
     @Published private(set) var addedTo: Set<String> = []
     @Published private(set) var pinnedIDs: [String] = []
@@ -87,6 +89,7 @@ final class HubSpotify: ObservableObject {
         do {
             if let player = try await SpotifyWebAPI.playerState() {
                 repeatState = player.repeatState
+                repeatAllowed = player.repeatAllowed
                 if let uri = player.trackURI, uri != trackURI {
                     trackChanged(uri)
                 } else {
@@ -157,6 +160,11 @@ final class HubSpotify: ObservableObject {
 
     func cycleRepeat() {
         guard ensureReady(needsTrack: false) else { return }
+        guard repeatAllowed else {
+            flash("Spotify doesn't allow repeat for what's playing now.")
+            Task { await refreshPlayer() }
+            return
+        }
         let previous = repeatState
         let next = previous.next
         repeatState = next
@@ -168,10 +176,13 @@ final class HubSpotify: ObservableObject {
                 let why = await SpotifyWebAPI.playerDiagnosis()
                 Self.log.error("repeat \(next.rawValue, privacy: .public) refused (403 \(body, privacy: .public)); \(why.summary, privacy: .public)")
                 repeatState = previous
+                if why.disallows.contains("toggling_repeat_context") && why.disallows.contains("toggling_repeat_track") {
+                    repeatAllowed = false
+                }
                 if why.smartShuffle {
                     flash("Spotify doesn't allow repeat while Smart Shuffle is on.")
                 } else if why.disallows.contains(where: { $0.hasPrefix("toggling_repeat") }) {
-                    flash("Spotify doesn't allow repeat for what's playing now (radio, DJ or autoplay).")
+                    flash("Spotify doesn't allow repeat for what's playing now.")
                 } else {
                     flash("Spotify won't change repeat right now.")
                 }
