@@ -36,14 +36,33 @@ extension View {
     }
 }
 
+/// When on, the open notch takes the keyboard as soon as it opens, so Tab / Shift+Tab and the
+/// number keys work without clicking inside first. It hands the keyboard back when the notch closes.
+let hubKeysOnOpenKey = "hub.keys.onOpen"
+
+/// Takes the keyboard when it appears in the open notch (see hubKeysOnOpenKey).
+private final class HubKeyGrabView: NSView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let window, UserDefaults.standard.object(forKey: hubKeysOnOpenKey) as? Bool ?? true else { return }
+        DispatchQueue.main.async { [weak window] in
+            guard let window, window.isVisible, !window.isKeyWindow else { return }
+            window.makeKey()
+        }
+    }
+}
+
 private struct HubTabSwipeMonitor: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
-        let view = NSView()
+        let view = HubKeyGrabView()
         context.coordinator.install(on: view)
         return view
     }
     func updateNSView(_ nsView: NSView, context: Context) {}
-    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) { coordinator.remove() }
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
+        coordinator.remove()
+        HubKeyboard.releaseFocus() // notch closed: keys go back to the app you were in
+    }
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     @MainActor final class Coordinator {
@@ -62,7 +81,7 @@ private struct HubTabSwipeMonitor: NSViewRepresentable {
                 self.handle(event, in: window)
                 return event
             }
-            // Tab / Shift+Tab move between tabs while the notch has the keyboard.
+            // Tab / Shift+Tab move between tabs while the notch has the keyboard (it takes it on open).
             keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak view] event in
                 guard let view, let window = view.window, event.window === window else { return event }
                 let mods = event.modifierFlags.intersection([.command, .option, .control])
