@@ -82,7 +82,26 @@ final class HubFocusTimer: ObservableObject {
     static let pingKey = "hub.focus.eventPing"
     static let pingAllKey = "hub.focus.eventPingAll"
 
-    @Published var profile: FocusProfile { didSet { UserDefaults.standard.set(profile.id, forKey: Self.profileKey) } }
+    @Published var profile: FocusProfile {
+        didSet {
+            UserDefaults.standard.set(profile.id, forKey: Self.profileKey)
+            UserDefaults.standard.set(Self.dayStamp(Date()), forKey: Self.profileDayKey)
+        }
+    }
+    /// The day the profile was last chosen. Each new day starts on the 50/10 default (Deep).
+    private static let profileDayKey = "hub.focus.profileDay"
+
+    private static func dayStamp(_ date: Date) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+
+    /// Back to 50/10 when the profile was picked on an earlier day and nothing is running or planned.
+    func applyDailyDefault() {
+        guard !isRunning, planDraft == nil, activePlan == nil, profile.id != FocusProfile.deep.id else { return }
+        let day = UserDefaults.standard.string(forKey: Self.profileDayKey)
+        if day != Self.dayStamp(Date()) { profile = .deep }
+    }
     @Published var category: FocusCategory { didSet { UserDefaults.standard.set(category.id, forKey: Self.categoryKey) } }
 
     // Running session
@@ -180,6 +199,7 @@ final class HubFocusTimer: ObservableObject {
            let saved = try? JSONDecoder().decode([HubFocusRecord].self, from: data) {
             history = saved
         }
+        applyDailyDefault()
     }
 
     // MARK: Entry points
@@ -295,6 +315,7 @@ final class HubFocusTimer: ObservableObject {
     /// get its rounds ready and ask with a one-click Start.
     func checkPlanEvents(_ events: [HubMeeting], now: Date) {
         let d = UserDefaults.standard
+        applyDailyDefault() // runs every 30 s, so a new day flips back to 50/10 while idle
         pingIfEventStarted(events, now: now)
         guard d.object(forKey: Self.planAskKey) as? Bool ?? true, !isRunning, planDraft == nil else { return }
         let calendarName = (d.string(forKey: Self.planCalendarKey) ?? Self.defaultPlanCalendar)
