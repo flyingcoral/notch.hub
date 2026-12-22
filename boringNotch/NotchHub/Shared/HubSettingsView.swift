@@ -262,6 +262,7 @@ struct HubTabOrderSettingsSection: View {
     @AppStorage(hubNavBottomKey) private var navBottom = true
     @AppStorage(hubNavNamesKey) private var navNames = false
     @AppStorage(hubTabHiddenKey) private var hiddenTabs = hubDefaultHiddenTabs
+    @AppStorage(hubKeysOnOpenKey) private var keysOnOpen = true
 
     var body: some View {
         Section {
@@ -271,6 +272,8 @@ struct HubTabOrderSettingsSection: View {
             }
             Toggle("Show tab names", isOn: $navNames)
                 .disabled(!navBottom)
+            Toggle("Tab and number keys work as soon as the notch opens", isOn: $keysOnOpen)
+                .help("The open notch takes the keyboard while it's open, then gives it back to your app when it closes.")
             List {
                 ForEach(orderedTabs(tabOrder)) { tab in
                     HStack(spacing: 8) {
