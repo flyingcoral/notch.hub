@@ -290,6 +290,9 @@ struct HubFocusView: View {
 
     private var sessionsColumn: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if !timer.isRunning && timer.planDraft == nil {
+                HubUpNextBlocks()
+            }
             HStack {
                 HubPaneLabel(text: "Today")
                 Spacer()
@@ -503,5 +506,45 @@ struct HubBlockPlanner: View {
                 if text.isEmpty { timer.planDraft?.rounds[i].thingsURL = nil }
             }
         )
+    }
+}
+
+/// Upcoming solo calendar blocks today, each with ▶ Focus to plan it as rounds.
+/// Lets you start a block from the Focus tab without opening Calendar.
+struct HubUpNextBlocks: View {
+    @ObservedObject var meetings = HubMeetings.shared
+
+    private var blocks: [HubMeeting] {
+        Array(meetings.today
+            .filter { !$0.isAllDay && $0.end > meetings.now && $0.videoURL == nil && $0.otherAttendees == 0 }
+            .sorted { $0.start < $1.start }
+            .prefix(3))
+    }
+
+    var body: some View {
+        if !blocks.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                HubPaneLabel(text: "Up next · calendar")
+                ForEach(blocks) { event in
+                    HStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(event.calendarColor)
+                            .frame(width: 3, height: 24)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(event.title)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(HubTheme.textPrimary)
+                                .lineLimit(1)
+                            Text(event.isInProgress(meetings.now) ? "Now · \(HubTimeFormat.range(event))" : HubTimeFormat.range(event))
+                                .font(.system(size: 10))
+                                .foregroundStyle(HubTheme.textTertiary)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        HubPlanBlockButton(event: event)
+                    }
+                }
+            }
+        }
     }
 }

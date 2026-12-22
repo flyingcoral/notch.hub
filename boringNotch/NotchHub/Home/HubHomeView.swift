@@ -26,7 +26,7 @@ struct HubHomeView: View {
             HubPaneDivider()
             HubMeetingPane()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
-                .hubOpensTab(.calendar)
+                .hubOpensTab(tabs.contains { $0.view == .calendar } ? .calendar : .focus) // Focus lists upcoming blocks when Calendar is hidden
         }
         .padding(.horizontal, 6)
         .padding(.top, 6)

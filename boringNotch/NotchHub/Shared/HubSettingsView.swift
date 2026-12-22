@@ -217,6 +217,7 @@ struct HubTabOrderSettingsSection: View {
     @AppStorage(hubTabOrderKey) private var tabOrder = ""
     @AppStorage(hubNavBottomKey) private var navBottom = true
     @AppStorage(hubNavNamesKey) private var navNames = false
+    @AppStorage(hubTabHiddenKey) private var hiddenTabs = hubDefaultHiddenTabs
 
     var body: some View {
         Section {
@@ -231,9 +232,15 @@ struct HubTabOrderSettingsSection: View {
                     HStack(spacing: 8) {
                         Image(systemName: "line.3.horizontal")
                             .foregroundStyle(.tertiary)
+                        Toggle("", isOn: shownBinding(tab))
+                            .labelsHidden()
+                            .toggleStyle(.checkbox)
+                            .disabled(tab.view == .home)
+                            .help(tab.view == .home ? "Home is always shown" : "Show in the tab bar")
                         Image(systemName: tab.icon)
                             .frame(width: 18)
                         Text(tab.label)
+                            .foregroundStyle(isHidden(tab) ? .secondary : .primary)
                         Spacer()
                         Button { move(tab, by: -1) } label: { Image(systemName: "chevron.up") }
                             .buttonStyle(.borderless)
@@ -255,10 +262,25 @@ struct HubTabOrderSettingsSection: View {
         } header: {
             Text("Tabs")
         } footer: {
-            Text("Drag a row, or use the arrows, to change the order of the notch tabs. Swiping and the number keys follow the same order.")
+            Text("Tick the tabs to show in the bar; drag a row or use the arrows to reorder. Swiping and the number keys follow the shown tabs. Hidden tabs still open from their shortcuts: dragging a file opens Tray, ⌥⌘V opens Clipboard.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private func isHidden(_ tab: TabModel) -> Bool {
+        tab.view != .home && hiddenTabs.split(separator: ",").contains { String($0) == tab.label }
+    }
+
+    private func shownBinding(_ tab: TabModel) -> Binding<Bool> {
+        Binding(
+            get: { !isHidden(tab) },
+            set: { shown in
+                var labels = hiddenTabs.split(separator: ",").map { String($0) }.filter { $0 != tab.label }
+                if !shown { labels.append(tab.label) }
+                hiddenTabs = labels.joined(separator: ",")
+            }
+        )
     }
 
     private func move(_ tab: TabModel, by offset: Int) {

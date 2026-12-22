@@ -37,15 +37,30 @@ func orderedTabs(_ saved: String) -> [TabModel] {
     return result
 }
 
-var tabs: [TabModel] { orderedTabs(UserDefaults.standard.string(forKey: hubTabOrderKey) ?? "") }
+/// Tabs switched off in Settings → Notch Hub → Tabs (comma-separated labels). Home can't be hidden.
+/// Hidden tabs still open from their shortcuts (file drag → Tray, ⌥⌘V → Clipboard).
+let hubTabHiddenKey = "hub.tabs.hidden"
+let hubDefaultHiddenTabs = "Calendar,Tray"
+
+func visibleTabs(_ saved: String, hidden: String) -> [TabModel] {
+    let off = Set(hidden.split(separator: ",").map { String($0) })
+    return orderedTabs(saved).filter { $0.view == .home || !off.contains($0.label) }
+}
+
+/// Visible tabs in the user's order: the bar, swipes, Tab/Shift+Tab and number keys all use this.
+var tabs: [TabModel] {
+    let d = UserDefaults.standard
+    return visibleTabs(d.string(forKey: hubTabOrderKey) ?? "", hidden: d.string(forKey: hubTabHiddenKey) ?? hubDefaultHiddenTabs)
+}
 
 struct TabSelectionView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @AppStorage(hubTabOrderKey) private var tabOrder = ""
+    @AppStorage(hubTabHiddenKey) private var hiddenTabs = hubDefaultHiddenTabs
     @Namespace var animation
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(orderedTabs(tabOrder)) { tab in
+            ForEach(visibleTabs(tabOrder, hidden: hiddenTabs)) { tab in
                     TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view) {
                         withAnimation(.smooth) {
                             coordinator.currentView = tab.view

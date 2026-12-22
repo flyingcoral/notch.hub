@@ -3,7 +3,7 @@
 //  boringNotch
 //
 //  NotchHub: tab bar as a floating capsule under the open notch (NotchNook-style),
-//  instead of the upstream icon row in the header. Same tabs, same order as
+//  instead of the upstream icon row in the header. Same visible tabs, same order as
 //  Settings → Notch Hub → Tabs, so number keys, Tab/Shift+Tab and swiping still line up.
 //
 
@@ -22,11 +22,12 @@ struct HubBottomNav: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @AppStorage(hubTabOrderKey) private var tabOrder = ""
     @AppStorage(hubNavNamesKey) private var showNames = false
+    @AppStorage(hubTabHiddenKey) private var hiddenTabs = hubDefaultHiddenTabs
     @Namespace private var highlight
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(Array(orderedTabs(tabOrder).enumerated()), id: \.element.id) { index, tab in
+            ForEach(Array(visibleTabs(tabOrder, hidden: hiddenTabs).enumerated()), id: \.element.id) { index, tab in
                 item(tab, number: index + 1)
             }
         }
