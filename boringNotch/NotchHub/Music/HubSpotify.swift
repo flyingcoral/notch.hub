@@ -164,6 +164,18 @@ final class HubSpotify: ObservableObject {
             // Spotify's AppleScript ignores "set repeating" (checked on 1.3.14), so this is Web API only.
             do {
                 try await Self.setRepeat(next)
+            } catch SpotifyError.http(403, let body) {
+                let why = await SpotifyWebAPI.playerDiagnosis()
+                Self.log.error("repeat \(next.rawValue, privacy: .public) refused (403 \(body, privacy: .public)); \(why.summary, privacy: .public)")
+                repeatState = previous
+                if why.smartShuffle {
+                    flash("Spotify doesn't allow repeat while Smart Shuffle is on.")
+                } else if why.disallows.contains(where: { $0.hasPrefix("toggling_repeat") }) {
+                    flash("Spotify doesn't allow repeat for what's playing now (radio, DJ or autoplay).")
+                } else {
+                    flash("Spotify won't change repeat right now.")
+                }
+                return
             } catch {
                 Self.log.error("repeat \(next.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
                 repeatState = previous

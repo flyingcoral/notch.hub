@@ -89,6 +89,24 @@ enum SpotifyWebAPI {
         return (HubRepeatState(rawValue: player.repeat_state ?? "off") ?? .off, player.item?.uri)
     }
 
+    /// Why Spotify refuses a player command: the raw player facts, for the log and the message.
+    static func playerDiagnosis() async -> (summary: String, disallows: Set<String>, smartShuffle: Bool) {
+        guard let data = try? await send("GET", "/me/player"), !data.isEmpty,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return ("no player", [], false)
+        }
+        let device = json["device"] as? [String: Any]
+        let context = json["context"] as? [String: Any]
+        let disallows = ((json["actions"] as? [String: Any])?["disallows"] as? [String: Any]) ?? [:]
+        let blocked = Set(disallows.filter { ($0.value as? Bool) == true }.keys)
+        let smart = json["smart_shuffle"] as? Bool ?? false
+        let summary = "device=\(device?["name"] ?? "nil") type=\(device?["type"] ?? "nil") active=\(device?["is_active"] ?? "nil") "
+            + "restricted=\(device?["is_restricted"] ?? "nil") playing=\(json["is_playing"] ?? "nil") "
+            + "context=\(context?["type"] ?? "none") shuffle=\(json["shuffle_state"] ?? "nil") smart_shuffle=\(smart) "
+            + "repeat=\(json["repeat_state"] ?? "nil") disallows=\(blocked.sorted())"
+        return (summary, blocked, smart)
+    }
+
     // MARK: Playlists
 
     static func myPlaylists() async throws -> [HubPlaylist] {
