@@ -51,6 +51,9 @@ struct HubSpotifySettingsSection: View {
                     .font(.caption)
                     .foregroundStyle(.red)
             }
+            if auth.isConnected {
+                HubHomePlaylistsPicker()
+            }
         } header: {
             Text("Spotify")
         } footer: {
@@ -58,6 +61,47 @@ struct HubSpotifySettingsSection: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
+        }
+    }
+}
+
+/// Pick the playlists shown as one-tap "add this song" pills on Home (same as 📌 in the Music tab).
+struct HubHomePlaylistsPicker: View {
+    @ObservedObject private var spotify = HubSpotify.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Add-to playlists on Home (up to \(HubSpotify.maxPinned))")
+                Spacer()
+                if spotify.isLoadingPlaylists {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button("Reload") { Task { await spotify.loadPlaylists() } }
+                        .buttonStyle(.borderless)
+                }
+            }
+            if spotify.addablePlaylists.isEmpty && !spotify.isLoadingPlaylists {
+                Text("No playlists you can add to yet. Click Reload.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(spotify.addablePlaylists) { playlist in
+                        Toggle(playlist.name, isOn: Binding(
+                            get: { spotify.isPinned(playlist) },
+                            set: { _ in spotify.togglePin(playlist) }
+                        ))
+                        .toggleStyle(.checkbox)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 160)
+        }
+        .task {
+            if spotify.playlists.isEmpty { await spotify.loadPlaylists() }
         }
     }
 }
