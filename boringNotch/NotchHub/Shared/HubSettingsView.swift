@@ -51,6 +51,9 @@ struct HubSpotifySettingsSection: View {
                     .font(.caption)
                     .foregroundStyle(.red)
             }
+            if auth.isConnected {
+                HubHomePlaylistsPicker()
+            }
         } header: {
             Text("Spotify")
         } footer: {
@@ -58,6 +61,47 @@ struct HubSpotifySettingsSection: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
+        }
+    }
+}
+
+/// Pick the playlists shown as one-tap "add this song" pills on Home (same as 📌 in the Music tab).
+struct HubHomePlaylistsPicker: View {
+    @ObservedObject private var spotify = HubSpotify.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Add-to playlists on Home (up to \(HubSpotify.maxPinned))")
+                Spacer()
+                if spotify.isLoadingPlaylists {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button("Reload") { Task { await spotify.loadPlaylists() } }
+                        .buttonStyle(.borderless)
+                }
+            }
+            if spotify.addablePlaylists.isEmpty && !spotify.isLoadingPlaylists {
+                Text("No playlists you can add to yet. Click Reload.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(spotify.addablePlaylists) { playlist in
+                        Toggle(playlist.name, isOn: Binding(
+                            get: { spotify.isPinned(playlist) },
+                            set: { _ in spotify.togglePin(playlist) }
+                        ))
+                        .toggleStyle(.checkbox)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 160)
+        }
+        .task {
+            if spotify.playlists.isEmpty { await spotify.loadPlaylists() }
         }
     }
 }
@@ -215,17 +259,32 @@ struct HubClipboardSettingsSection: View {
 
 struct HubTabOrderSettingsSection: View {
     @AppStorage(hubTabOrderKey) private var tabOrder = ""
+    @AppStorage(hubNavBottomKey) private var navBottom = true
+    @AppStorage(hubNavNamesKey) private var navNames = false
+    @AppStorage(hubTabHiddenKey) private var hiddenTabs = hubDefaultHiddenTabs
 
     var body: some View {
         Section {
+            Picker("Tab bar", selection: $navBottom) {
+                Text("Under the notch").tag(true)
+                Text("Top row").tag(false)
+            }
+            Toggle("Show tab names", isOn: $navNames)
+                .disabled(!navBottom)
             List {
                 ForEach(orderedTabs(tabOrder)) { tab in
                     HStack(spacing: 8) {
                         Image(systemName: "line.3.horizontal")
                             .foregroundStyle(.tertiary)
+                        Toggle("", isOn: shownBinding(tab))
+                            .labelsHidden()
+                            .toggleStyle(.checkbox)
+                            .disabled(tab.view == .home)
+                            .help(tab.view == .home ? "Home is always shown" : "Show in the tab bar")
                         Image(systemName: tab.icon)
                             .frame(width: 18)
                         Text(tab.label)
+                            .foregroundStyle(isHidden(tab) ? .secondary : .primary)
                         Spacer()
                         Button { move(tab, by: -1) } label: { Image(systemName: "chevron.up") }
                             .buttonStyle(.borderless)
@@ -247,10 +306,25 @@ struct HubTabOrderSettingsSection: View {
         } header: {
             Text("Tabs")
         } footer: {
-            Text("Drag a row, or use the arrows, to change the order of the notch tabs. Swiping follows the same order.")
+            Text("Tick the tabs to show in the bar; drag a row or use the arrows to reorder. Swiping and the number keys follow the shown tabs. Hidden tabs still open from their shortcuts: dragging a file opens Tray, ⌥⌘V opens Clipboard.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private func isHidden(_ tab: TabModel) -> Bool {
+        tab.view != .home && hiddenTabs.split(separator: ",").contains { String($0) == tab.label }
+    }
+
+    private func shownBinding(_ tab: TabModel) -> Binding<Bool> {
+        Binding(
+            get: { !isHidden(tab) },
+            set: { shown in
+                var labels = hiddenTabs.split(separator: ",").map { String($0) }.filter { $0 != tab.label }
+                if !shown { labels.append(tab.label) }
+                hiddenTabs = labels.joined(separator: ",")
+            }
+        )
     }
 
     private func move(_ tab: TabModel, by offset: Int) {

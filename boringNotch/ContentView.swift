@@ -21,6 +21,7 @@ struct ContentView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var hubLive = HubLiveState.shared // NotchHub: closed-notch focus timer / meeting countdown
+    @AppStorage(hubNavBottomKey) var hubNavBottom = true // NotchHub: tab bar under the notch
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var brightnessManager = BrightnessManager.shared
     @ObservedObject var volumeManager = VolumeManager.shared
@@ -191,6 +192,15 @@ struct ContentView: View {
                         //                    }
                         //                    .keyboardShortcut("E", modifiers: .command)
                     }
+                if vm.notchState == .open && hubNavBottom { // NotchHub: tab bar under the open notch
+                    HubBottomNav()
+                        .padding(.top, hubBottomNavGap)
+                        .contentShape(Rectangle())
+                        .onHover { hovering in
+                            handleHover(hovering)
+                        }
+                        .transition(.opacity.combined(with: .offset(y: -6)))
+                }
                 if vm.chinHeight > 0 {
                     Rectangle()
                         .fill(Color.black.opacity(0.01))

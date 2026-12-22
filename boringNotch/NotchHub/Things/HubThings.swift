@@ -37,6 +37,9 @@ final class HubThings: ObservableObject {
     /// Ticked tasks waiting out the undo window.
     @Published private(set) var pendingDone: Set<String> = []
     @Published var filter: String = "All"
+    /// NotchHub-only "top" marks: shown first on Home. Kept on this Mac; Things itself is not changed.
+    @Published private(set) var topIDs: [String] = UserDefaults.standard.stringArray(forKey: HubThings.topKey) ?? []
+    static let topKey = "hub.things.top"
 
     private var completionTasks: [String: Task<Void, Never>] = [:]
     private var isRefreshing = false
@@ -53,7 +56,21 @@ final class HubThings: ObservableObject {
     }
 
     var visibleTasks: [HubTask] {
-        filter == "All" ? tasks : tasks.filter { $0.tags.contains(filter) }
+        let list = filter == "All" ? tasks : tasks.filter { $0.tags.contains(filter) }
+        // Top tasks first, in the order you marked them; the rest keep Things' order.
+        let top = topIDs.compactMap { id in list.first { $0.id == id } }
+        return top + list.filter { !topIDs.contains($0.id) }
+    }
+
+    func isTop(_ task: HubTask) -> Bool { topIDs.contains(task.id) }
+
+    func toggleTop(_ task: HubTask) {
+        if let index = topIDs.firstIndex(of: task.id) {
+            topIDs.remove(at: index)
+        } else {
+            topIDs.append(task.id)
+        }
+        UserDefaults.standard.set(topIDs, forKey: Self.topKey)
     }
 
     var openCount: Int { tasks.count - pendingDone.count }
@@ -124,8 +141,13 @@ final class HubThings: ObservableObject {
             allTags = parts[1].components(separatedBy: Self.fieldSep).filter { !$0.isEmpty }
         }
         if filter != "All" && !tagChips.contains(filter) { filter = "All" }
-        // Drop pending ticks for tasks that are gone.
+        // Drop pending ticks and top marks for tasks that have left Today.
         pendingDone = pendingDone.filter { id in tasks.contains { $0.id == id } }
+        let keptTop = topIDs.filter { id in tasks.contains { $0.id == id } }
+        if keptTop != topIDs {
+            topIDs = keptTop
+            UserDefaults.standard.set(topIDs, forKey: Self.topKey)
+        }
     }
 
     // MARK: Actions

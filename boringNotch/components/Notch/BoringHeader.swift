@@ -13,10 +13,11 @@ struct BoringHeader: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @StateObject var tvm = ShelfStateViewModel.shared
+    @AppStorage(hubNavBottomKey) var hubNavBottom = true // NotchHub
     var body: some View {
         HStack(spacing: 0) {
             HStack {
-                if (!tvm.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf] {
+                if (!tvm.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf] && !hubNavBottom { // NotchHub: tabs move under the notch
                     TabSelectionView()
                 } else if vm.notchState == .open {
                     EmptyView()

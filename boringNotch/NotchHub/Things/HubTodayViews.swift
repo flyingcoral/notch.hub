@@ -53,6 +53,20 @@ struct HubTaskRow: View {
             .buttonStyle(.plain)
             .help(isDone ? "Undo (\(Int(HubThings.undoSeconds)) s)" : "Complete in Things")
 
+            if things.isTop(task) || (hovering && !isDone) {
+                Button {
+                    things.toggleTop(task)
+                } label: {
+                    Image(systemName: things.isTop(task) ? "star.fill" : "star")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(things.isTop(task) ? HubTheme.pinned : HubTheme.textTertiary)
+                        .frame(width: 12)
+                        .contentShape(Rectangle().inset(by: -4))
+                }
+                .buttonStyle(.plain)
+                .help(things.isTop(task) ? "Remove from top" : "Mark as top: shows first on Home")
+            }
+
             VStack(alignment: .leading, spacing: 0) {
                 Text(task.title)
                     .font(.system(size: showsContext ? 13 : 12))
@@ -94,6 +108,7 @@ struct HubTaskRow: View {
         .onHover { hovering = $0 }
         .contextMenu {
             Button("▶ Focus on this") { things.focus(on: task) }
+            Button(things.isTop(task) ? "Remove from top" : "Mark as top") { things.toggleTop(task) }
             Button("Show in Things") { things.show(task) }
             if !things.allTags.isEmpty {
                 Divider()

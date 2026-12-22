@@ -26,7 +26,7 @@ struct HubHomeView: View {
             HubPaneDivider()
             HubMeetingPane()
                 .frame(maxWidth: .infinity, alignment: .topLeading)
-                .hubOpensTab(.calendar)
+                .hubOpensTab(tabs.contains { $0.view == .calendar } ? .calendar : .focus) // Focus lists upcoming blocks when Calendar is hidden
         }
         .padding(.horizontal, 6)
         .padding(.top, 6)
@@ -89,7 +89,7 @@ struct HubMusicPane: View {
                     .foregroundStyle(HubTheme.textTertiary)
                     .lineLimit(2)
             } else if spotify.pinnedPlaylists.isEmpty {
-                Text(spotify.isConnected ? "Pin up to 3 playlists in the Music tab" : "Connect Spotify in Settings → Notch Hub")
+                Text(spotify.isConnected ? "Pick up to 3 playlists in Settings → Notch Hub → Spotify" : "Connect Spotify in Settings → Notch Hub")
                     .font(.system(size: 10))
                     .foregroundStyle(HubTheme.textTertiary)
                     .lineLimit(2)
