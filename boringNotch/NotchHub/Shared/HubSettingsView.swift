@@ -215,9 +215,17 @@ struct HubClipboardSettingsSection: View {
 
 struct HubTabOrderSettingsSection: View {
     @AppStorage(hubTabOrderKey) private var tabOrder = ""
+    @AppStorage(hubNavBottomKey) private var navBottom = true
+    @AppStorage(hubNavNamesKey) private var navNames = false
 
     var body: some View {
         Section {
+            Picker("Tab bar", selection: $navBottom) {
+                Text("Under the notch").tag(true)
+                Text("Top row").tag(false)
+            }
+            Toggle("Show tab names", isOn: $navNames)
+                .disabled(!navBottom)
             List {
                 ForEach(orderedTabs(tabOrder)) { tab in
                     HStack(spacing: 8) {
@@ -247,7 +255,7 @@ struct HubTabOrderSettingsSection: View {
         } header: {
             Text("Tabs")
         } footer: {
-            Text("Drag a row, or use the arrows, to change the order of the notch tabs. Swiping follows the same order.")
+            Text("Drag a row, or use the arrows, to change the order of the notch tabs. Swiping and the number keys follow the same order.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
