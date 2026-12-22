@@ -84,8 +84,9 @@ final class HubSpotify: ObservableObject {
     func refreshPlayer() async {
         guard auth.isConnected else { return }
         do {
-            if let player = try await SpotifyWebAPI.playerState() {
-                repeatState = player.repeatState
+            let player = try await SpotifyWebAPI.playerState()
+            repeatState = await Self.mergedRepeat(web: player?.repeatState)
+            if let player {
                 if let uri = player.trackURI, uri != trackURI {
                     trackChanged(uri)
                 } else {
@@ -160,30 +161,49 @@ final class HubSpotify: ObservableObject {
         let next = previous.next
         repeatState = next
         Task {
-            do {
-                try await SpotifyWebAPI.setRepeat(next)
-            } catch SpotifyError.http(404, _) {
-                // Paused for a while: Spotify has no active player. Aim at this Mac's Spotify
-                // app directly, then fall back to the app's own repeat switch (on/off only).
-                if await setRepeatWhileIdle(next) { return }
+            if await Self.setRepeat(next) {
+                // Off / All: read the app's switch back, so the button never shows a state Spotify isn't in.
+                guard next != .track, Self.spotifyAppRunning else { return }
+                try? await Task.sleep(for: .milliseconds(500))
+                let actual = await Self.mergedRepeat(web: nil)
+                guard actual != next else { return }
+                repeatState = actual
+                flash("Spotify didn't change repeat. Try again in a moment.")
+            } else {
                 repeatState = previous
                 flash(next == .track ? "Repeat one needs Spotify playing. Press play, then try again."
-                                     : "Spotify has no active player. Press play, then try again.")
-            } catch {
-                repeatState = previous
-                show(error)
+                                     : "Couldn't reach Spotify. Is the app open?")
             }
         }
     }
 
-    private func setRepeatWhileIdle(_ next: HubRepeatState) async -> Bool {
+    /// Off and All go straight to the Spotify app on this Mac (works playing or paused, no
+    /// Spotify Connect needed). Repeat one only exists in the Web API.
+    private static func setRepeat(_ next: HubRepeatState) async -> Bool {
+        if next != .track, spotifyAppRunning {
+            let script = "tell application \"Spotify\" to set repeating to \(next == .off ? "false" : "true")"
+            if (try? await AppleScriptHelper.executeVoid(script)) != nil { return true }
+        }
+        if (try? await SpotifyWebAPI.setRepeat(next)) != nil { return true }
         if let device = try? await SpotifyWebAPI.thisComputerDeviceID(),
            (try? await SpotifyWebAPI.setRepeat(next, deviceID: device)) != nil {
             return true
         }
-        guard next != .track else { return false }
-        let script = "tell application \"Spotify\" to set repeating to \(next == .off ? "false" : "true")"
-        return (try? await AppleScriptHelper.executeVoid(script)) != nil
+        return false
+    }
+
+    /// Asking a closed Spotify over AppleScript would launch it, so check first.
+    private static var spotifyAppRunning: Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").isEmpty
+    }
+
+    /// The app's own on/off switch is the truth for Off vs All; only the Web API knows "one".
+    private static func mergedRepeat(web: HubRepeatState?) async -> HubRepeatState {
+        guard spotifyAppRunning,
+              let on = (try? await AppleScriptHelper.execute("tell application \"Spotify\" to get repeating"))?.booleanValue
+        else { return web ?? .off }
+        if !on { return .off }
+        return web == .track ? .track : .context
     }
 
     /// Tap a playlist: adds the playing song; tap again (✓) to take it back out.
