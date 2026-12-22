@@ -509,17 +509,11 @@ final class HubFocusTimer: ObservableObject {
         if phase == .work {
             let record = makeRecord(outcome: wasExtended ? .extended : .completed)
             completedInCycle += 1
-            if let plan = activePlan {
-                // Blocks use each round's short break; the last round ends the block.
-                if roundIndex + 1 >= plan.rounds.count {
-                    if let record { finish(record) }
-                    lastBreakEndedAt = Date()
-                    reset()
-                    endPlan()
-                } else {
-                    holdDuringBreak(record)
-                    begin(.shortBreak, seconds: TimeInterval(profile.shortBreakMinutes * 60))
-                }
+            if activePlan != nil {
+                // Blocks use each round's short break. After the last round the break still runs
+                // (so Work +5 / +10 are offered), then the block ends in breakFinished().
+                holdDuringBreak(record)
+                begin(.shortBreak, seconds: TimeInterval(profile.shortBreakMinutes * 60))
                 return
             }
             holdDuringBreak(record)
