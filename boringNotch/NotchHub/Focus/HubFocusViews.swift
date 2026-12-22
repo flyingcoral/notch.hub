@@ -70,7 +70,15 @@ struct HubFocusControls: View {
                     outline("Plan a block") { timer.planBlock() }
                 }
             } else if timer.phase.isBreak {
-                outline(timer.isPaused ? "Resume" : "Pause") { timer.togglePause() }
+                if timer.canKeepWorking && !timer.isPaused {
+                    // Back to the round that just ended, as the same session.
+                    filled("Work +5", color: timer.category.color) { timer.keepWorking(minutes: 5) }
+                    if large {
+                        outline("Work +10") { timer.keepWorking(minutes: 10) }
+                    }
+                } else {
+                    outline(timer.isPaused ? "Resume" : "Pause") { timer.togglePause() }
+                }
                 outline("Skip break") { timer.skipBreak() }
             } else {
                 filled(timer.isPaused ? "Resume" : "Pause", color: timer.category.color) { timer.togglePause() }

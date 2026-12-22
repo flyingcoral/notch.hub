@@ -111,6 +111,14 @@ final class HubFocusTimer: ObservableObject {
     private var pausedAt: Date?
     private var pausedTotal: TimeInterval = 0
     private var ticker: Task<Void, Never>?
+    /// The round that just ended, held during its break so "Work +5" can reopen it
+    /// as one session. Logged when the break ends, is skipped, or the timer stops.
+    private var pendingWorkRecord: HubFocusRecord?
+    private var breakStartedAt: Date?
+    private var pausedBeforeBreak: TimeInterval = 0
+
+    /// True during a break that follows a work round you can still extend.
+    var canKeepWorking: Bool { phase.isBreak && pendingWorkRecord != nil }
 
     var profiles: [FocusProfile] {
         var list = FocusProfile.defaults
@@ -343,6 +351,7 @@ final class HubFocusTimer: ObservableObject {
 
     func start() {
         flushStopReason()
+        flushPendingWork()
         let seconds = TimeInterval(profile.workMinutes * 60)
         title = draftTitle.isEmpty ? category.name : draftTitle
         thingsURL = draftThingsURL
@@ -384,9 +393,24 @@ final class HubFocusTimer: ObservableObject {
         if phase == .work { wasExtended = true }
     }
 
+    /// During a break: go back to the round that just ended for `minutes` more.
+    /// It stays one session (one Notion row, marked Extended); the break time isn't counted.
+    func keepWorking(minutes: Int) {
+        guard canKeepWorking, let record = pendingWorkRecord else { return }
+        pendingWorkRecord = nil
+        // The whole break (pauses inside it included) is left out of the session's minutes.
+        pausedTotal = pausedBeforeBreak + (breakStartedAt.map { Date().timeIntervalSince($0) } ?? 0)
+        breakStartedAt = nil
+        completedInCycle = max(0, completedInCycle - 1)
+        wasExtended = true
+        title = record.title
+        begin(.work, seconds: TimeInterval(minutes * 60))
+    }
+
     /// Stopped early: log it, then ask "why?" (optional).
     func stop() {
         guard phase != .idle else { return }
+        flushPendingWork()
         if phase == .work, let record = makeRecord(outcome: .stoppedEarly) {
             awaitingStopReason = record
             stopReason = ""
@@ -402,6 +426,7 @@ final class HubFocusTimer: ObservableObject {
 
     /// After a break: the next round of a block starts on its own; otherwise back to idle.
     private func breakFinished() {
+        flushPendingWork()
         lastBreakEndedAt = Date()
         reset()
         if let plan = activePlan, roundIndex + 1 < plan.rounds.count {
@@ -410,6 +435,16 @@ final class HubFocusTimer: ObservableObject {
         } else {
             endPlan()
         }
+    }
+
+    /// Logs the round held during its break (notes typed during the break are kept).
+    private func flushPendingWork() {
+        guard var record = pendingWorkRecord else { return }
+        pendingWorkRecord = nil
+        breakStartedAt = nil
+        let typed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !typed.isEmpty { record.notes = typed }
+        finish(record)
     }
 
     /// Saves (or skips) the "why did you stop?" line and logs the session.
@@ -472,27 +507,34 @@ final class HubFocusTimer: ObservableObject {
         ticker?.cancel()
         NSSound(named: NSSound.Name("Glass"))?.play()
         if phase == .work {
-            if let record = makeRecord(outcome: wasExtended ? .extended : .completed) {
-                finish(record)
-            }
+            let record = makeRecord(outcome: wasExtended ? .extended : .completed)
             completedInCycle += 1
             if let plan = activePlan {
                 // Blocks use each round's short break; the last round ends the block.
                 if roundIndex + 1 >= plan.rounds.count {
+                    if let record { finish(record) }
                     lastBreakEndedAt = Date()
                     reset()
                     endPlan()
                 } else {
+                    holdDuringBreak(record)
                     begin(.shortBreak, seconds: TimeInterval(profile.shortBreakMinutes * 60))
                 }
                 return
             }
+            holdDuringBreak(record)
             let long = completedInCycle % max(1, profile.longBreakAfter) == 0
             begin(long ? .longBreak : .shortBreak,
                   seconds: TimeInterval((long ? profile.longBreakMinutes : profile.shortBreakMinutes) * 60))
         } else {
             breakFinished()
         }
+    }
+
+    private func holdDuringBreak(_ record: HubFocusRecord?) {
+        pendingWorkRecord = record
+        breakStartedAt = Date()
+        pausedBeforeBreak = pausedTotal
     }
 
     private func makeRecord(outcome: HubFocusOutcome) -> HubFocusRecord? {
