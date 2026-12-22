@@ -162,6 +162,13 @@ final class HubSpotify: ObservableObject {
         Task {
             do {
                 try await SpotifyWebAPI.setRepeat(next)
+            } catch SpotifyError.http(404, _) {
+                // Paused for a while: Spotify has no active player. Aim at this Mac's Spotify
+                // app directly, then fall back to the app's own repeat switch (on/off only).
+                if await setRepeatWhileIdle(next) { return }
+                repeatState = previous
+                flash(next == .track ? "Repeat one needs Spotify playing. Press play, then try again."
+                                     : "Spotify has no active player. Press play, then try again.")
             } catch {
                 repeatState = previous
                 show(error)
@@ -169,16 +176,45 @@ final class HubSpotify: ObservableObject {
         }
     }
 
-    func add(to playlist: HubPlaylist) {
-        guard ensureReady(), let uri = trackURI, !addedTo.contains(playlist.id) else { return }
-        addedTo.insert(playlist.id)
-        Task {
-            do {
-                try await SpotifyWebAPI.add(uri, to: playlist.id)
-                flash("Added to \(playlist.name)")
-            } catch {
-                if uri == trackURI { addedTo.remove(playlist.id) }
-                show(error)
+    private func setRepeatWhileIdle(_ next: HubRepeatState) async -> Bool {
+        if let device = try? await SpotifyWebAPI.thisComputerDeviceID(),
+           (try? await SpotifyWebAPI.setRepeat(next, deviceID: device)) != nil {
+            return true
+        }
+        guard next != .track else { return false }
+        let script = "tell application \"Spotify\" to set repeating to \(next == .off ? "false" : "true")"
+        return (try? await AppleScriptHelper.executeVoid(script)) != nil
+    }
+
+    /// Tap a playlist: adds the playing song; tap again (✓) to take it back out.
+    func togglePlaylist(_ playlist: HubPlaylist) {
+        guard ensureReady(), let uri = trackURI else { return }
+        if addedTo.contains(playlist.id) {
+            addedTo.remove(playlist.id)
+            Task {
+                do {
+                    try await SpotifyWebAPI.remove(uri, from: playlist.id)
+                    flash("Removed from \(playlist.name)")
+                } catch {
+                    if uri == trackURI { addedTo.insert(playlist.id) }
+                    show(error)
+                }
+            }
+        } else {
+            addedTo.insert(playlist.id)
+            Task {
+                do {
+                    // Don't add a second copy if it's already there; the ✓ still lets you remove it.
+                    if try await SpotifyWebAPI.playlist(playlist.id, contains: uri) {
+                        flash("Already in \(playlist.name)")
+                    } else {
+                        try await SpotifyWebAPI.add(uri, to: playlist.id)
+                        flash("Added to \(playlist.name)")
+                    }
+                } catch {
+                    if uri == trackURI { addedTo.remove(playlist.id) }
+                    show(error)
+                }
             }
         }
     }

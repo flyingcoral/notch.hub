@@ -88,7 +88,7 @@ struct HubMusicView: View {
         let pinned = spotify.isPinned(playlist)
         return HStack(spacing: 8) {
             Button {
-                spotify.add(to: playlist)
+                spotify.togglePlaylist(playlist)
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: added ? "checkmark.circle.fill" : "plus.circle")

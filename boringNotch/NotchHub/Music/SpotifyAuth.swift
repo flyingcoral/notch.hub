@@ -23,7 +23,9 @@ enum SpotifyError: LocalizedError {
         case .http(let code, let body):
             if code == 403 { return "Spotify refused this (403). Premium and the right scopes are needed." }
             if code == 429 { return "Spotify rate limit hit. Try again in a minute." }
-            return "Spotify error \(code). \(body.prefix(120))"
+            if code == 404 { return "Spotify has no active player. Press play in Spotify, then try again." }
+            if code == 401 { return "Spotify sign-in expired. Reconnect in Settings → Notch Hub." }
+            return "Spotify error \(code). Try again in a moment."
         }
     }
 }
