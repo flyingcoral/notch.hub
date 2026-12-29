@@ -62,10 +62,35 @@ final class HubMeetings: ObservableObject {
     @Published private(set) var authorized = false
     @Published private(set) var today: [HubMeeting] = []
     @Published private(set) var now = Date()
-    /// Events for the Calendar tab's selected month, keyed by start of day.
+    /// Events for the month on show (Home calendar pane and Calendar tab), keyed by start of day.
     @Published private(set) var monthEvents: [Date: [HubMeeting]] = [:]
+    /// The month the grids show. Shared, so Home and the Calendar tab stay on the same month.
+    @Published var displayedMonth = HubMonth.start(of: Date()) {
+        didSet { Task { await loadMonth(containing: displayedMonth) } }
+    }
     @Published var selectedDay = Calendar.current.startOfDay(for: Date()) {
-        didSet { Task { await loadMonth(containing: selectedDay) } }
+        didSet {
+            if !Calendar.current.isDate(selectedDay, equalTo: displayedMonth, toGranularity: .month) {
+                displayedMonth = HubMonth.start(of: selectedDay)
+            }
+        }
+    }
+
+    /// Move the grids by whole months (‹ ›).
+    func showMonth(by months: Int) {
+        if let moved = Calendar.current.date(byAdding: .month, value: months, to: displayedMonth) {
+            displayedMonth = HubMonth.start(of: moved)
+            // Keep the Calendar tab's agenda on a day in the month on show: today, else the 1st.
+            let today = Date()
+            selectedDay = Calendar.current.isDate(today, equalTo: displayedMonth, toGranularity: .month)
+                ? Calendar.current.startOfDay(for: today) : displayedMonth
+        }
+    }
+
+    /// Back to this month, with today selected.
+    func showToday() {
+        selectedDay = Calendar.current.startOfDay(for: Date())
+        displayedMonth = HubMonth.start(of: Date())
     }
 
     private let store = EKEventStore()
@@ -134,7 +159,7 @@ final class HubMeetings: ObservableObject {
         today = events(from: startOfDay, to: endOfDay)
         now = Date()
         publishLiveState()
-        await loadMonth(containing: selectedDay)
+        await loadMonth(containing: displayedMonth)
     }
 
     func loadMonth(containing day: Date) async {
