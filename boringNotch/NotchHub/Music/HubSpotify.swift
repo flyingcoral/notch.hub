@@ -23,7 +23,7 @@ final class HubSpotify: ObservableObject {
     @Published private(set) var trackURI: String?
     @Published private(set) var isLiked = false
     @Published private(set) var repeatState: HubRepeatState = .off
-    /// False when Spotify itself blocks repeat for what's playing (its own repeat button is greyed out too).
+    /// False when the Web API refuses repeat for what's playing; then the button uses Spotify's own menu.
     @Published private(set) var repeatAllowed = true
     @Published private(set) var playlists: [HubPlaylist] = []
     @Published private(set) var addedTo: Set<String> = []
@@ -160,46 +160,51 @@ final class HubSpotify: ObservableObject {
 
     func cycleRepeat() {
         guard ensureReady(needsTrack: false) else { return }
-        guard repeatAllowed else {
-            flash("Spotify doesn't allow repeat for what's playing now.")
-            Task { await refreshPlayer() }
-            return
-        }
         let previous = repeatState
         let next = previous.next
         repeatState = next
         Task {
-            // Spotify's AppleScript ignores "set repeating" (checked on 1.3.14), so this is Web API only.
-            do {
-                try await Self.setRepeat(next)
-            } catch SpotifyError.http(403, let body) {
-                let why = await SpotifyWebAPI.playerDiagnosis()
-                Self.log.error("repeat \(next.rawValue, privacy: .public) refused (403 \(body, privacy: .public)); \(why.summary, privacy: .public)")
-                repeatState = previous
-                if why.disallows.contains("toggling_repeat_context") && why.disallows.contains("toggling_repeat_track") {
+            // Spotify's AppleScript ignores "set repeating" (checked on 1.3.14). The Web API works for
+            // most playback but refuses some playlists (403, repeat "disallowed") that the app itself
+            // can repeat. For those, press the app's own Playback → Repeat menu item instead.
+            var viaMenu = !repeatAllowed
+            if !viaMenu {
+                do {
+                    try await Self.setRepeat(next)
+                } catch SpotifyError.http(403, let body) {
+                    let why = await SpotifyWebAPI.playerDiagnosis()
+                    Self.log.error("repeat \(next.rawValue, privacy: .public) refused (403 \(body, privacy: .public)); \(why.summary, privacy: .public)")
+                    if why.smartShuffle {
+                        repeatState = previous
+                        flash("Spotify doesn't allow repeat while Smart Shuffle is on.")
+                        return
+                    }
                     repeatAllowed = false
+                    viaMenu = true
+                } catch {
+                    Self.log.error("repeat \(next.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                    repeatState = previous
+                    show(error)
+                    return
                 }
-                if why.smartShuffle {
-                    flash("Spotify doesn't allow repeat while Smart Shuffle is on.")
-                } else if why.disallows.contains(where: { $0.hasPrefix("toggling_repeat") }) {
-                    flash("Spotify doesn't allow repeat for what's playing now.")
-                } else {
-                    flash("Spotify won't change repeat right now.")
+            }
+            if viaMenu {
+                let pressed = await XPCHelperClient.shared.pressMenuItem(bundleID: "com.spotify.client", menu: "Playback", item: "Repeat")
+                Self.log.info("repeat via Spotify menu: \(pressed ? "pressed" : "not found", privacy: .public)")
+                guard pressed else {
+                    repeatState = previous
+                    flash("Couldn't press Spotify's Repeat. Is Spotify open?")
+                    return
                 }
-                return
-            } catch {
-                Self.log.error("repeat \(next.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
-                repeatState = previous
-                show(error)
-                return
             }
             // Read it back, so the button only ever shows what Spotify is really doing.
             try? await Task.sleep(for: .milliseconds(700))
             let actual = try? await SpotifyWebAPI.playerState()?.repeatState
-            Self.log.info("repeat set \(next.rawValue, privacy: .public), Spotify reports \(actual?.rawValue ?? "no player", privacy: .public)")
+            Self.log.info("repeat wanted \(next.rawValue, privacy: .public), Spotify reports \(actual?.rawValue ?? "no player", privacy: .public)")
             guard let actual else { return }
             repeatState = actual
-            if actual != next { flash("Spotify didn't take that. Try again in a moment.") }
+            // The menu cycles Spotify's own order, so only a direct Web API change can miss.
+            if actual != next && !viaMenu { flash("Spotify didn't take that. Try again in a moment.") }
         }
     }
 

@@ -156,11 +156,9 @@ struct HubRepeatButton: View {
             .padding(.horizontal, 8)
             .frame(height: 26)
             .background(RoundedRectangle(cornerRadius: 8).fill(HubTheme.surface2))
-            .opacity(spotify.repeatAllowed ? 1 : 0.4)
         }
         .buttonStyle(.plain)
         .accessibilityValue(spotify.repeatState.label)
-        .help(spotify.repeatAllowed ? "Repeat: off → all → one song"
-                                    : "Spotify doesn't allow repeat for what's playing now")
+        .help("Repeat: off → all → one song")
     }
 }
