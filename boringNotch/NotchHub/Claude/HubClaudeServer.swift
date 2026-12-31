@@ -42,7 +42,8 @@ final class HubClaudeServer {
     private let queue = DispatchQueue(label: "notchhub.claude.server")
 
     /// Called on the main queue with the hook's JSON and the reply to answer it with.
-    var onEvent: (([String: Any], HubClaudeReply) -> Void)?
+    /// Headers are lower-cased.
+    var onEvent: (([String: Any], [String: String], HubClaudeReply) -> Void)?
     /// Called on the main queue: nil when listening, else what went wrong.
     var onStatus: ((String?) -> Void)?
 
@@ -96,7 +97,7 @@ final class HubClaudeServer {
         }
     }
 
-    private func handle(_ request: (path: String, body: Data), connection: NWConnection) {
+    private func handle(_ request: (path: String, headers: [String: String], body: Data), connection: NWConnection) {
         let reply = HubClaudeReply(connection: connection)
         guard request.path.hasPrefix(Self.path),
               let json = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any] else {
@@ -104,26 +105,27 @@ final class HubClaudeServer {
             return
         }
         DispatchQueue.main.async {
-            if let onEvent = self.onEvent { onEvent(json, reply) } else { reply.send() }
+            if let onEvent = self.onEvent { onEvent(json, request.headers, reply) } else { reply.send() }
         }
     }
 
     /// Returns path and body once the whole request has arrived.
-    private static func parse(_ data: Data) -> (path: String, body: Data)? {
+    private static func parse(_ data: Data) -> (path: String, headers: [String: String], body: Data)? {
         guard let headerEnd = data.range(of: Data("\r\n\r\n".utf8)) else { return nil }
-        guard let head = String(data: data[data.startIndex..<headerEnd.lowerBound], encoding: .utf8) else { return ("", Data()) }
+        guard let head = String(data: data[data.startIndex..<headerEnd.lowerBound], encoding: .utf8) else { return ("", [:], Data()) }
         let lines = head.components(separatedBy: "\r\n")
         let parts = lines.first?.split(separator: " ") ?? []
         let path = parts.count > 1 ? String(parts[1]) : ""
-        var length = 0
+        var headers: [String: String] = [:]
         for line in lines.dropFirst() {
             let pair = line.split(separator: ":", maxSplits: 1)
-            if pair.count == 2, pair[0].trimmingCharacters(in: .whitespaces).lowercased() == "content-length" {
-                length = Int(pair[1].trimmingCharacters(in: .whitespaces)) ?? 0
+            if pair.count == 2 {
+                headers[pair[0].trimmingCharacters(in: .whitespaces).lowercased()] = pair[1].trimmingCharacters(in: .whitespaces)
             }
         }
+        let length = Int(headers["content-length"] ?? "") ?? 0
         let body = data[headerEnd.upperBound...]
         guard body.count >= length else { return nil }
-        return (path, Data(body.prefix(length)))
+        return (path, headers, Data(body.prefix(length)))
     }
 }

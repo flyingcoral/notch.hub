@@ -27,6 +27,8 @@
 		<string>com.spotify.client</string>
 		<string>com.apple.Music</string>
 		<string>com.culturedcode.ThingsMac</string>
+		<!-- NotchHub: Claude tab Open jumps to the iTerm tab a session runs in -->
+		<string>com.googlecode.iterm2</string>
 	</array>
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>

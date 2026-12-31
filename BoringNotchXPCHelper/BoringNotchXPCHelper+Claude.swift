@@ -106,6 +106,8 @@ enum ClaudeNotificationReader {
 enum ClaudeHookInstaller {
     /// Every hook we add points here, so we can find and replace our own entries later.
     static let marker = "/notchhub/claude"
+    /// Bump when the hook entries change; the app re-installs older ones on launch.
+    static let hooksVersion = 2
 
     static func apply(port: Int, holdSeconds: Int) -> String? {
         let fm = FileManager.default
@@ -133,7 +135,14 @@ enum ClaudeHookInstaller {
 
         if port > 0 {
             let url = "http://127.0.0.1:\(port)\(marker)"
-            func hook(_ timeout: Int) -> [String: Any] { ["type": "http", "url": url, "timeout": timeout] }
+            // Env vars Claude Code may put in headers: which terminal/app and tab a session runs in,
+            // so Open can jump back to it.
+            let envVars = ["TERM_PROGRAM", "ITERM_SESSION_ID", "TERM_SESSION_ID", "CLAUDE_CODE_ENTRYPOINT", "__CFBundleIdentifier"]
+            var headers: [String: String] = ["X-NotchHub-Hooks": "\(hooksVersion)"]
+            for name in envVars { headers["X-Env-\(name)"] = "$\(name)" }
+            func hook(_ timeout: Int) -> [String: Any] {
+                ["type": "http", "url": url, "timeout": timeout, "headers": headers, "allowedEnvVars": envVars]
+            }
             func add(_ event: String, _ group: [String: Any]) {
                 var groups = hooks[event] as? [[String: Any]] ?? []
                 groups.append(group)
@@ -142,7 +151,8 @@ enum ClaudeHookInstaller {
             add("Stop", ["hooks": [hook(5)]])
             add("Notification", ["matcher": "idle_prompt", "hooks": [hook(5)]])
             add("Notification", ["matcher": "elicitation_dialog", "hooks": [hook(5)]])
-            add("PermissionRequest", ["hooks": [hook(max(10, holdSeconds + 10))]])
+            // Questions and plans can wait longer than a yes/no, so the hook's own timeout covers 5 min.
+            add("PermissionRequest", ["hooks": [hook(max(holdSeconds, 300) + 10)]])
         }
         root["hooks"] = hooks.isEmpty ? nil : hooks
 

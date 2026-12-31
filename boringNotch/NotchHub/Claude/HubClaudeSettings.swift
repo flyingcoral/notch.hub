@@ -11,7 +11,7 @@ import SwiftUI
 struct HubClaudeSettingsSection: View {
     @ObservedObject private var claude = HubClaude.shared
     @AppStorage(HubClaude.enabledKey) private var enabled = true
-    @AppStorage(HubClaude.cloudKey) private var cloud = true
+    @AppStorage(HubClaude.cloudKey) private var cloud = false
     @AppStorage(HubClaude.holdKey) private var hold = HubClaude.defaultHold
 
     var body: some View {
@@ -33,9 +33,9 @@ struct HubClaudeSettingsSection: View {
             if let message = claude.hookMessage {
                 Text(message).font(.caption).foregroundStyle(.secondary)
             }
-            Stepper("Wait for my tap: \(hold) s, then Claude asks itself", value: $hold, in: 15...300, step: 15)
+            Stepper("Wait for a yes/no: \(hold) s (questions and plans: 5 min), then Claude asks itself", value: $hold, in: 15...300, step: 15)
 
-            Toggle("Cloud sessions and projects (reads the Claude app's notifications)", isOn: $cloud)
+            Toggle("Cloud sessions and projects (needs Full Disk Access; open only)", isOn: $cloud)
                 .onChange(of: cloud) { claude.applySettings() }
             if cloud {
                 HStack {
@@ -73,7 +73,7 @@ struct HubClaudeSettingsSection: View {
         } header: {
             Text("Claude")
         } footer: {
-            Text("Add hooks writes Notch Hub's hooks into ~/.claude/settings.json (a backup is kept next to it). Permission prompts wait for your Allow or Deny in the notch, unless you're already in a terminal or the Claude app. For cloud work, give Notch Hub Full Disk Access, and in System Settings → Notifications → Claude set the alert style to None so only the notch shows them. Cloud items can only be opened, not answered. After changing the wait, press Add hooks again.")
+            Text("Add hooks writes Notch Hub's hooks into ~/.claude/settings.json (a backup is kept next to it). Permissions, Claude's questions and plans wait for your answer in the notch, unless you're already in a terminal or the Claude app. Open jumps to the session's app (the exact tab in iTerm). The Claude app has no link to one of its sessions, so Open brings the app forward. Cloud work needs Full Disk Access, which macOS only grants for the whole disk; cloud items can only be opened.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
