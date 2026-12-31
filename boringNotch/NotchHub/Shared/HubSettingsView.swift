@@ -311,7 +311,7 @@ struct HubTabOrderSettingsSection: View {
         } header: {
             Text("Tabs")
         } footer: {
-            Text("Tick the tabs to show in the bar; drag a row or use the arrows to reorder. Swiping and the number keys follow the shown tabs. Hidden tabs still open from their shortcuts: dragging a file opens Tray, ⌥⌘V opens Clipboard.")
+            Text("Tick the tabs to show in the bar; drag a row or use the arrows to reorder. Tab/Shift+Tab and the number keys follow the shown tabs; a sideways swipe moves the month calendar instead of switching tabs. Hidden tabs still open from their shortcuts: dragging a file opens Tray, ⌥⌘V opens Clipboard.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

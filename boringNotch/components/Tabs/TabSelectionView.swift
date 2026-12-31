@@ -47,7 +47,7 @@ func visibleTabs(_ saved: String, hidden: String) -> [TabModel] {
     return orderedTabs(saved).filter { $0.view == .home || !off.contains($0.label) }
 }
 
-/// Visible tabs in the user's order: the bar, swipes, Tab/Shift+Tab and number keys all use this.
+/// Visible tabs in the user's order: the bar, Tab/Shift+Tab and number keys all use this.
 var tabs: [TabModel] {
     let d = UserDefaults.standard
     return visibleTabs(d.string(forKey: hubTabOrderKey) ?? "", hidden: d.string(forKey: hubTabHiddenKey) ?? hubDefaultHiddenTabs)

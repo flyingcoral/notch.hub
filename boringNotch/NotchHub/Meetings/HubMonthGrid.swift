@@ -8,6 +8,7 @@
 //  Week rows start on the Mac's first weekday (System Settings → General → Language & Region).
 //
 
+import AppKit
 import SwiftUI
 
 /// true: Home shows the month calendar. false: Home shows the Things Today pane.
@@ -80,6 +81,7 @@ struct HubMonthGrid: View {
                 }
             }
         }
+        .background(HubMonthSwipeMarker()) // two-finger sideways swipe moves the month (HubTabSwipe.swift)
     }
 
     private var header: some View {
@@ -175,4 +177,31 @@ struct HubCalendarPane: View {
             if meetings.displayedMonth != thisMonth { meetings.displayedMonth = thisMonth }
         }
     }
+}
+
+// MARK: - Swipe area
+
+/// Marks where the month grid is, so the notch's swipe handler (HubTabSwipe.swift) can turn
+/// a sideways swipe over it into a month change. Invisible and never takes clicks.
+final class HubMonthSwipeArea: NSView {
+    private static let live = NSHashTable<HubMonthSwipeArea>.weakObjects()
+
+    static func contains(_ event: NSEvent, in window: NSWindow) -> Bool {
+        live.allObjects.contains { area in
+            area.window === window && !area.isHiddenOrHasHiddenAncestor
+                && area.convert(area.bounds, to: nil).contains(event.locationInWindow)
+        }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil { Self.live.add(self) } else { Self.live.remove(self) }
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+struct HubMonthSwipeMarker: NSViewRepresentable {
+    func makeNSView(context: Context) -> HubMonthSwipeArea { HubMonthSwipeArea() }
+    func updateNSView(_ nsView: HubMonthSwipeArea, context: Context) {}
 }
