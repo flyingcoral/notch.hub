@@ -33,6 +33,7 @@ public enum NotchViews {
     case focus
     case calendar
     case clipboard
+    case claude // NotchHub: Claude notifications
 }
 
 enum SettingsEnum {

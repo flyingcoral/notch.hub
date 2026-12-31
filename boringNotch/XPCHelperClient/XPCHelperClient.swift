@@ -241,6 +241,37 @@ final class XPCHelperClient: NSObject {
             return false
         }
     }
+
+    // MARK: - NotchHub: Claude notifications and hooks
+
+    nonisolated func claudeNotifications(after recordID: Int64) async -> Data? {
+        do {
+            let service = await MainActor.run { ensureRemoteService() }
+            let result: Data? = try await service.withContinuation { service, continuation in
+                service.claudeNotifications(after: recordID) { data in
+                    continuation.resume(returning: data)
+                }
+            }
+            return result
+        } catch {
+            return nil
+        }
+    }
+
+    /// nil = done; otherwise a short error to show.
+    nonisolated func installClaudeHooks(port: Int, holdSeconds: Int) async -> String? {
+        do {
+            let service = await MainActor.run { ensureRemoteService() }
+            let result: String? = try await service.withContinuation { service, continuation in
+                service.installClaudeHooks(port, holdSeconds: holdSeconds) { error in
+                    continuation.resume(returning: error)
+                }
+            }
+            return result
+        } catch {
+            return "Couldn't reach Notch Hub's helper."
+        }
+    }
 }
 
 extension Notification.Name {

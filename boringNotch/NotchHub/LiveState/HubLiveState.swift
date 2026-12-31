@@ -24,6 +24,8 @@ final class HubLiveState: ObservableObject {
         case nudge
         /// Stealth: music playing, shown without album art.
         case stealthMusic
+        /// Unseen Claude notifications or an approval waiting (not during a focus block).
+        case claude
     }
 
     /// What our closed-notch activity shows; `.none` lets upstream (music, face) take over.
@@ -67,6 +69,8 @@ final class HubLiveState: ObservableObject {
             next = .blackout
         } else if next == .none && HubFocusGuard.shared.isNudging {
             next = .nudge
+        } else if next == .none && (HubClaude.shared.waitingApproval || HubClaude.shared.loudCount > 0) {
+            next = .claude
         } else if next == .none && HubFocusGuard.stealthEnabled && MusicManager.shared.isPlaying {
             next = .stealthMusic
         }
@@ -80,6 +84,7 @@ struct HubClosedLiveView: View {
     let height: CGFloat
     @ObservedObject var timer = HubFocusTimer.shared
     @ObservedObject var live = HubLiveState.shared
+    @ObservedObject var claude = HubClaude.shared
     /// T-5 heads-up: the camera icon pulses.
     @State private var pulse = false
 
@@ -92,6 +97,7 @@ struct HubClosedLiveView: View {
                         .fill(timer.phase.isBreak ? HubTheme.textTertiary : timer.category.color)
                         .frame(width: 8, height: 8)
                         .opacity(timer.isPaused ? 0.4 : 1)
+                    hubClaudeBadge // NotchHub: quiet Claude count during focus
                 case .meetingSoon:
                     Image(systemName: "video.fill")
                         .font(.system(size: 11, weight: .semibold))
@@ -108,6 +114,10 @@ struct HubClosedLiveView: View {
                     Image(systemName: "music.note")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(HubTheme.textTertiary)
+                case .claude:
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(claude.waitingApproval ? Color(hubHex: 0xFF9F0A) : HubTheme.textPrimary)
                 case .none, .blackout:
                     EmptyView()
                 }
@@ -140,6 +150,12 @@ struct HubClosedLiveView: View {
                 case .stealthMusic:
                     AudioSpectrumView(isPlaying: .constant(true))
                         .frame(width: 16, height: 12)
+                case .claude:
+                    Text(claude.waitingApproval ? "Approve?" : "\(claude.loudCount) new")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(claude.waitingApproval ? Color(hubHex: 0xFF9F0A) : HubTheme.textSecondary)
+                        .lineLimit(1)
+                        .fixedSize()
                 case .none, .blackout:
                     EmptyView()
                 }
@@ -147,5 +163,18 @@ struct HubClosedLiveView: View {
             .frame(minWidth: 60, alignment: .center)
         }
         .frame(height: height, alignment: .center)
+    }
+
+    /// Small Claude count next to the focus dot: dim when held back, orange when a let-through project wants you.
+    @ViewBuilder
+    private var hubClaudeBadge: some View {
+        let total = claude.loudCount + claude.quietCount
+        if total > 0 {
+            HStack(spacing: 2) {
+                Image(systemName: "sparkle").font(.system(size: 8, weight: .bold))
+                Text("\(total)").font(.system(size: 10, weight: .semibold, design: .rounded)).monospacedDigit()
+            }
+            .foregroundStyle(claude.loudCount > 0 || claude.waitingApproval ? Color(hubHex: 0xFF9F0A) : HubTheme.textTertiary)
+        }
     }
 }

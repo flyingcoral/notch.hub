@@ -369,6 +369,8 @@ struct ContentView: View {
                         HubCalendarView() // NotchHub: agenda + month grid (M5)
                     case .clipboard:
                         HubClipboardView() // NotchHub: clipboard history (M8)
+                    case .claude:
+                        HubClaudeView() // NotchHub: Claude notifications and approvals
                     }
                 }
                 .transition(

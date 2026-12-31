@@ -18,6 +18,7 @@ struct HubSettingsView: View {
             HubMeetingSettingsSection()
             HubPrivacySettingsSection()
             HubClipboardSettingsSection()
+            HubClaudeSettingsSection()
         }
         .formStyle(.grouped)
         .navigationTitle("Notch Hub")

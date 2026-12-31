@@ -23,7 +23,8 @@ let defaultTabs = [
     TabModel(label: "Focus", icon: "timer", view: .focus),
     TabModel(label: "Calendar", icon: "calendar", view: .calendar),
     TabModel(label: "Tray", icon: "tray.fill", view: .shelf),
-    TabModel(label: "Clipboard", icon: "doc.on.clipboard", view: .clipboard)
+    TabModel(label: "Clipboard", icon: "doc.on.clipboard", view: .clipboard),
+    TabModel(label: "Claude", icon: "sparkle", view: .claude) // NotchHub: Claude notifications
 ]
 
 let hubTabOrderKey = "hub.tabs.order"

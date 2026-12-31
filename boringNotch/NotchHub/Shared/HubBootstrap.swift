@@ -38,6 +38,7 @@ enum HubBootstrap {
         HubClipboard.shared.start()
         _ = HubSpotify.shared
         HubMeetings.shared.start()
+        HubClaude.shared.start()
         Task { await HubNotion.shared.flush() }
     }
 }

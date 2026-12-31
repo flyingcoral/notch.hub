@@ -68,3 +68,11 @@ All on by default; switch in Settings → Notch Hub → Guard & Privacy.
 - Click any item to copy it. Pin keeps it forever. Filter by Text / Link / Image / File.
 - Settings → Notch Hub → Clipboard: retention (200 items, 30 days), apps never to record (e.g. your banking app's bundle ID), and optional **Paste into the app I was in** (asks for Accessibility).
 - Password-manager items marked "concealed" are skipped. Check once with yours: copy a password, it should not appear.
+
+## Claude notifications
+
+Settings → Notch Hub → Claude.
+
+- **Local Claude Code sessions** (terminal, or the desktop app on Local): press **Add hooks**. It adds three http hooks (Stop, Notification, PermissionRequest) to `~/.claude/settings.json`, pointing at `http://127.0.0.1:47821/notchhub/claude`, and keeps a backup at `~/.claude/settings.json.notchhub-backup`. Restart running sessions. Permission prompts then wait for Allow or Deny in the Claude tab (90 s by default), unless a terminal or the Claude app is in front. If Notch Hub isn't running, Claude Code carries on as normal. If you use Claude Code's Bash sandbox, add `127.0.0.1` to `sandbox.network.allowedDomains`.
+- **Cloud sessions and projects**: Notch Hub reads the Claude app's own macOS notifications. Give Notch Hub **Full Disk Access** (System Settings → Privacy & Security → Full Disk Access → +), then quit and reopen it. In System Settings → Notifications → Claude, set the alert style to **None** (keep notifications allowed) so they show only in the notch. These can be opened, not answered. Notification Center's database is undocumented, so a macOS update can break this.
+- **Focus**: during a focus block's work phase, the closed notch shows only a dim ✦ count. Click ⚡ on a row (or use the toggles in Settings) to let a project through.

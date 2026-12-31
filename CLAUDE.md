@@ -11,7 +11,7 @@ New to GitHub and Xcode. Explain each git/GitHub step in one plain line as you d
 
 ## Where code goes
 
-- **Our code lives in `boringNotch/NotchHub/`**, one folder per module: `Music/`, `Things/`, `Focus/`, `Meetings/`, `Guard/`, `Tray/`, `Clipboard/`, `Shared/`.
+- **Our code lives in `boringNotch/NotchHub/`**, one folder per module: `Music/`, `Things/`, `Focus/`, `Meetings/`, `Guard/`, `Tray/`, `Clipboard/`, `Claude/`, `Shared/`.
 - Touch upstream files only where we must hook in (e.g. `MediaControllers/SpotifyController.swift` `setFavorite`, tab enums, `NotchHomeView.swift`). Keep those edits small and marked `// NotchHub:` so upstream syncs stay easy.
 - `boringNotch/NotchHub/` is a synchronized folder in the Xcode project: new files under it are compiled automatically, no `project.pbxproj` edits needed. The rest of `boringNotch/` uses classic groups, so a new file outside `NotchHub/` must be added to `project.pbxproj`.
 
@@ -39,5 +39,6 @@ New to GitHub and Xcode. Explain each git/GitHub step in one plain line as you d
 | M6 | Guard & Privacy: Focus Guard, Stealth, Meeting mode, Quiet 1h | Done (PR #8) |
 | M7 | Tray: Downloads + Google Drive columns on the Shelf | Done (PR #9) |
 | M8 | Clipboard: history, search, pin, ⌥⌘V | Done (PR #10) |
+| M9 | Claude: local hooks with approve/deny, cloud via Claude app notifications, focus gating | In review |
 
 Update this table in each milestone PR.
