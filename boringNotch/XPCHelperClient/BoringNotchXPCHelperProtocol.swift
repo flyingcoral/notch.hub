@@ -9,6 +9,9 @@ import Foundation
 
 /// The protocol that this service will vend as its API. This protocol will also need to be visible to the process hosting the service.
 @objc protocol BoringNotchXPCHelperProtocol {
+    // NotchHub: Claude notifications (cloud, via Notification Center) and local Claude Code hooks
+    func claudeNotifications(after recordID: Int64, with reply: @escaping (Data?) -> Void)
+    func installClaudeHooks(_ port: Int, holdSeconds: Int, with reply: @escaping (String?) -> Void)
     func isAccessibilityAuthorized(with reply: @escaping (Bool) -> Void)
     func requestAccessibilityAuthorization()
     func ensureAccessibilityAuthorization(_ promptIfNeeded: Bool, with reply: @escaping (Bool) -> Void)
@@ -20,8 +23,5 @@ import Foundation
     func isScreenBrightnessAvailable(with reply: @escaping (Bool) -> Void)
     func currentScreenBrightness(with reply: @escaping (NSNumber?) -> Void)
     func setScreenBrightness(_ value: Float, with reply: @escaping (Bool) -> Void)
-    // NotchHub: Claude notifications (cloud, via Notification Center) and local Claude Code hooks
-    func claudeNotifications(after recordID: Int64, with reply: @escaping (Data?) -> Void)
-    func installClaudeHooks(_ port: Int, holdSeconds: Int, with reply: @escaping (String?) -> Void)
 }
 
