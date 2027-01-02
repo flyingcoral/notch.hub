@@ -2,7 +2,7 @@
 //  HubHomeView.swift
 //  boringNotch
 //
-//  NotchHub: the expanded Home row — Music · Focus · Today · Next meeting.
+//  NotchHub: the expanded Home row — Music · Focus · Calendar (or Things Today) · Next meeting.
 //  Matches the "Expanded notch — Home" artboard in the mockup (docs/DESIGN.md).
 //  M1: music pane uses real Spotify/now-playing data; the rest is sample data.
 //
@@ -10,6 +10,8 @@
 import SwiftUI
 
 struct HubHomeView: View {
+    @AppStorage(hubHomeCalendarKey) private var homeCalendar = true
+
     var body: some View {
         HStack(alignment: .top, spacing: HubTheme.paneSpacing) {
             HubMusicPane()
@@ -20,9 +22,15 @@ struct HubHomeView: View {
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .hubOpensTab(.focus)
             HubPaneDivider()
-            HubTodayPane()
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .hubOpensTab(.today)
+            if homeCalendar {
+                HubCalendarPane() // NotchHub: browsable month (Meetings/HubMonthGrid.swift)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .hubOpensTab(.calendar)
+            } else {
+                HubTodayPane()
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .hubOpensTab(.today)
+            }
             HubPaneDivider()
             HubMeetingPane()
                 .frame(maxWidth: .infinity, alignment: .topLeading)

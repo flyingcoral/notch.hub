@@ -201,9 +201,14 @@ struct HubNotionSettingsSection: View {
 struct HubMeetingSettingsSection: View {
     @AppStorage(HubMeetings.ignoreTitlesKey) private var ignoreTitles = HubMeetings.defaultIgnoreTitles
     @AppStorage(HubMeetings.notesAppKey) private var notesApp = HubNotesApp.granola.rawValue
+    @AppStorage(hubHomeCalendarKey) private var homeCalendar = true
 
     var body: some View {
         Section {
+            Picker("Home shows", selection: $homeCalendar) {
+                Text("Month calendar").tag(true)
+                Text("Things Today").tag(false)
+            }
             Picker("Notes app for Join + Notes", selection: $notesApp) {
                 ForEach(HubNotesApp.allCases) { app in
                     Text(app.rawValue).tag(app.rawValue)
@@ -215,7 +220,7 @@ struct HubMeetingSettingsSection: View {
         } header: {
             Text("Meetings")
         } footer: {
-            Text("All-day and declined events are always skipped. Titles are comma-separated and match the start of the event title. Granola opens a new note; Wispr Flow has no new-note link, so it is just opened.")
+            Text("Calendar weeks start on the first day set in System Settings > General > Language & Region. All-day and declined events are always skipped. Titles are comma-separated and match the start of the event title. Granola opens a new note; Wispr Flow has no new-note link, so it is just opened.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -306,7 +311,7 @@ struct HubTabOrderSettingsSection: View {
         } header: {
             Text("Tabs")
         } footer: {
-            Text("Tick the tabs to show in the bar; drag a row or use the arrows to reorder. Swiping and the number keys follow the shown tabs. Hidden tabs still open from their shortcuts: dragging a file opens Tray, ⌥⌘V opens Clipboard.")
+            Text("Tick the tabs to show in the bar; drag a row or use the arrows to reorder. Tab/Shift+Tab and the number keys follow the shown tabs; a sideways swipe moves the month calendar instead of switching tabs. Hidden tabs still open from their shortcuts: dragging a file opens Tray, ⌥⌘V opens Clipboard.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

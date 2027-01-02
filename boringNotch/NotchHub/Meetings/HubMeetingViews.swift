@@ -49,8 +49,7 @@ struct HubWeekDay: Identifiable {
 
 enum HubWeek {
     static func days(containing day: Date = Date()) -> [HubWeekDay] {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.firstWeekday = 2 // Monday
+        let calendar = HubMonth.calendar // first weekday follows the Mac's setting
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: day) else { return [] }
         let formatter = DateFormatter()
         formatter.dateFormat = "EEEEE"
@@ -166,28 +165,20 @@ struct HubQuietButton: View {
 
 struct HubCalendarView: View {
     @ObservedObject var meetings = HubMeetings.shared
-    @State private var displayedMonth = Date()
-
-    private var calendar: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.firstWeekday = 2
-        return c
-    }
 
     var body: some View {
         HStack(alignment: .top, spacing: HubTheme.paneSpacing) {
             agenda
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             HubPaneDivider()
-            monthGrid
+            HubMonthGrid(cellHeight: 26) // HubMonthGrid.swift, shared with the Home calendar pane
                 .frame(width: 300, alignment: .topLeading)
         }
         .padding(.horizontal, 10)
         .padding(.top, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .task {
-            displayedMonth = meetings.selectedDay
-            await meetings.loadMonth(containing: meetings.selectedDay)
+            await meetings.loadMonth(containing: meetings.displayedMonth)
         }
     }
 
@@ -247,92 +238,6 @@ struct HubCalendarView: View {
             }
         }
         .frame(height: 36)
-    }
-
-    // Month grid with event dots
-
-    private var monthGrid: some View {
-        let days = gridDays()
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
-        return VStack(spacing: 6) {
-            HStack {
-                Text(displayedMonth.formatted(.dateTime.month(.wide).year()))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(HubTheme.textPrimary)
-                Spacer()
-                monthButton("chevron.left", by: -1)
-                Button("Today") {
-                    displayedMonth = Date()
-                    meetings.selectedDay = calendar.startOfDay(for: Date())
-                }
-                .buttonStyle(.plain)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(HubTheme.meeting)
-                monthButton("chevron.right", by: 1)
-            }
-            LazyVGrid(columns: columns, spacing: 2) {
-                ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { index in
-                    Text(["M", "T", "W", "T", "F", "S", "S"][index])
-                        .font(.system(size: 9))
-                        .foregroundStyle(HubTheme.textTertiary)
-                }
-                ForEach(days, id: \.self) { day in
-                    dayCell(day)
-                }
-            }
-        }
-    }
-
-    private func monthButton(_ symbol: String, by months: Int) -> some View {
-        Button {
-            if let moved = calendar.date(byAdding: .month, value: months, to: displayedMonth) {
-                displayedMonth = moved
-                Task { await meetings.loadMonth(containing: moved) }
-            }
-        } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(HubTheme.textSecondary)
-                .frame(width: 20, height: 20)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func dayCell(_ day: Date) -> some View {
-        let inMonth = calendar.isDate(day, equalTo: displayedMonth, toGranularity: .month)
-        let isToday = calendar.isDateInToday(day)
-        let isSelected = calendar.isDate(day, inSameDayAs: meetings.selectedDay)
-        let count = meetings.monthEvents[day]?.filter { !$0.isAllDay }.count ?? 0
-        return Button {
-            meetings.selectedDay = day
-        } label: {
-            VStack(spacing: 2) {
-                Text("\(calendar.component(.day, from: day))")
-                    .font(.system(size: 11, weight: isToday ? .bold : .regular))
-                    .foregroundStyle(isToday ? Color.white : (inMonth ? HubTheme.textSecondary : HubTheme.textTertiary.opacity(0.5)))
-                HStack(spacing: 2) {
-                    ForEach(0..<min(count, 3), id: \.self) { _ in
-                        Circle().fill(HubTheme.meeting).frame(width: 3, height: 3)
-                    }
-                }
-                .frame(height: 3)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 26)
-            .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(isToday ? HubTheme.meeting.opacity(0.9) : (isSelected ? HubTheme.surface3 : Color.clear))
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func gridDays() -> [Date] {
-        guard let month = calendar.dateInterval(of: .month, for: displayedMonth),
-              let firstWeek = calendar.dateInterval(of: .weekOfYear, for: month.start) else { return [] }
-        return (0..<42).compactMap { calendar.date(byAdding: .day, value: $0, to: firstWeek.start) }
-            .map { calendar.startOfDay(for: $0) }
     }
 }
 

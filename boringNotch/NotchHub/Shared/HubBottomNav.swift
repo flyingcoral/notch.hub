@@ -4,7 +4,7 @@
 //
 //  NotchHub: tab bar as a floating capsule under the open notch (NotchNook-style),
 //  instead of the upstream icon row in the header. Same visible tabs, same order as
-//  Settings → Notch Hub → Tabs, so number keys, Tab/Shift+Tab and swiping still line up.
+//  Settings → Notch Hub → Tabs, so number keys and Tab/Shift+Tab still line up.
 //
 
 import SwiftUI
