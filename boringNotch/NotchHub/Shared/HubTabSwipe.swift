@@ -4,8 +4,8 @@
 //
 //  NotchHub: Tab / Shift+Tab move between tabs (wrapping), and 1…9 jump to that tab, while
 //  the notch has the keyboard. A two-finger sideways swipe no longer switches tabs
-//  (2026-12-31): over the month calendar it moves one month per swipe (fingers left → next
-//  month), elsewhere it does nothing. Swipes that start over a horizontally scrollable list
+//  (2026-12-31): over the month calendar it moves one month per swipe, in the direction set by
+//  the Mac's scrolling setting, elsewhere it does nothing. Swipes that start over a horizontally scrollable list
 //  (playlists, category pills) are left to that list.
 //
 
@@ -121,9 +121,12 @@ private struct HubTabSwipeMonitor: NSViewRepresentable {
             guard abs(accumulated) >= threshold else { return }
 
             firedThisGesture = true
-            // Only the month calendar takes sideways swipes; fingers left → next month, like turning a page.
+            // Only the month calendar takes sideways swipes. It follows the Mac's scroll direction
+            // setting, like scrolling a wide page: scrolling towards the right shows the next month.
+            // Natural scrolling: fingers left → next. Natural scrolling off: fingers right → next.
             if HubMonthSwipeArea.contains(event, in: window) {
-                HubMeetings.shared.showMonth(by: accumulated > 0 ? -1 : 1)
+                let content = event.isDirectionInvertedFromDevice ? accumulated : -accumulated
+                HubMeetings.shared.showMonth(by: content < 0 ? 1 : -1)
             }
         }
 
