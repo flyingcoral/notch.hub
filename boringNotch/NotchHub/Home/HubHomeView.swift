@@ -83,17 +83,14 @@ struct HubMusicPane: View {
                 HubRepeatButton()
             }
 
-            if let message = spotify.message {
-                Text(message)
-                    .font(.system(size: 10))
-                    .foregroundStyle(HubTheme.textTertiary)
-                    .lineLimit(2)
-            } else if spotify.pinnedPlaylists.isEmpty {
+            // The playlist buttons stay put; a status line shows under them.
+            if spotify.pinnedPlaylists.isEmpty && spotify.message == nil {
                 Text(spotify.isConnected ? "Pick up to 3 playlists in Settings → Notch Hub → Spotify" : "Connect Spotify in Settings → Notch Hub")
                     .font(.system(size: 10))
                     .foregroundStyle(HubTheme.textTertiary)
                     .lineLimit(2)
-            } else {
+            }
+            if !spotify.pinnedPlaylists.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 5) {
                         ForEach(spotify.pinnedPlaylists) { playlist in
@@ -103,11 +100,18 @@ struct HubMusicPane: View {
                                 selected: added,
                                 selectedFill: HubTheme.music
                             ) {
-                                spotify.add(to: playlist)
+                                spotify.togglePlaylist(playlist)
                             }
+                            .help(added ? "Tap to remove this song from \(playlist.name)" : "Add this song to \(playlist.name)")
                         }
                     }
                 }
+            }
+            if let message = spotify.message {
+                Text(message)
+                    .font(.system(size: 10))
+                    .foregroundStyle(HubTheme.textTertiary)
+                    .lineLimit(2)
             }
         }
         .task { await spotify.refreshPlayer() }

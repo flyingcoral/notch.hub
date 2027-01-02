@@ -20,6 +20,8 @@ import Foundation
     func isScreenBrightnessAvailable(with reply: @escaping (Bool) -> Void)
     func currentScreenBrightness(with reply: @escaping (NSNumber?) -> Void)
     func setScreenBrightness(_ value: Float, with reply: @escaping (Bool) -> Void)
+    // NotchHub: press a menu item of another app (e.g. Spotify Playback → Repeat) via Accessibility
+    func pressMenuItem(bundleID: String, menu: String, item: String, with reply: @escaping (Bool) -> Void)
 }
 
 /*

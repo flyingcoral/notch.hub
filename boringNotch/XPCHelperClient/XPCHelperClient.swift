@@ -227,6 +227,22 @@ final class XPCHelperClient: NSObject {
         }
     }
     
+    // NotchHub: see BoringNotchXPCHelper.pressMenuItem
+    nonisolated func pressMenuItem(bundleID: String, menu: String, item: String) async -> Bool {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            return try await service.withContinuation { service, continuation in
+                service.pressMenuItem(bundleID: bundleID, menu: menu, item: item) { success in
+                    continuation.resume(returning: success)
+                }
+            }
+        } catch {
+            return false
+        }
+    }
+
     nonisolated func setScreenBrightness(_ value: Float) async -> Bool {
         do {
             let service = await MainActor.run {

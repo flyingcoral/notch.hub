@@ -88,7 +88,7 @@ struct HubMusicView: View {
         let pinned = spotify.isPinned(playlist)
         return HStack(spacing: 8) {
             Button {
-                spotify.add(to: playlist)
+                spotify.togglePlaylist(playlist)
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: added ? "checkmark.circle.fill" : "plus.circle")
@@ -158,6 +158,7 @@ struct HubRepeatButton: View {
             .background(RoundedRectangle(cornerRadius: 8).fill(HubTheme.surface2))
         }
         .buttonStyle(.plain)
+        .accessibilityValue(spotify.repeatState.label)
         .help("Repeat: off → all → one song")
     }
 }

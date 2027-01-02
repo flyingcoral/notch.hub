@@ -6,12 +6,49 @@
 //
 
 import Foundation
+import AppKit // NotchHub: NSRunningApplication for pressMenuItem
 import ApplicationServices
 import IOKit
 import CoreGraphics
 
 class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
     
+    // NotchHub: press a menu item of another running app via Accessibility. Used for Spotify's
+    // Playback → Repeat, which its Web API refuses for some playback. Matches any item whose title
+    // contains `item` (any case), e.g. "Repeat" or "Enable repeat". Doesn't bring the app to the front.
+    @objc func pressMenuItem(bundleID: String, menu: String, item: String, with reply: @escaping (Bool) -> Void) {
+        guard AXIsProcessTrusted(),
+              let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first else {
+            reply(false)
+            return
+        }
+        let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        func children(_ element: AXUIElement) -> [AXUIElement] {
+            var value: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) == .success else { return [] }
+            return value as? [AXUIElement] ?? []
+        }
+        func title(_ element: AXUIElement) -> String {
+            var value: CFTypeRef?
+            AXUIElementCopyAttributeValue(element, kAXTitleAttribute as CFString, &value)
+            return value as? String ?? ""
+        }
+        var menuBarValue: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(appElement, kAXMenuBarAttribute as CFString, &menuBarValue) == .success,
+              let menuBarRef = menuBarValue, CFGetTypeID(menuBarRef) == AXUIElementGetTypeID() else {
+            reply(false)
+            return
+        }
+        let menuBar = menuBarRef as! AXUIElement
+        guard let barItem = children(menuBar).first(where: { title($0) == menu }),
+              let submenu = children(barItem).first,
+              let target = children(submenu).first(where: { title($0).localizedCaseInsensitiveContains(item) }) else {
+            reply(false)
+            return
+        }
+        reply(AXUIElementPerformAction(target, kAXPressAction as CFString) == .success)
+    }
+
     @objc func isAccessibilityAuthorized(with reply: @escaping (Bool) -> Void) {
         reply(AXIsProcessTrusted())
     }
